@@ -1,0 +1,33 @@
+from random import random
+
+import json
+
+import glm
+import pygame
+import pygame._sdl2.video as sdl2
+
+
+def load_spritesheet(fname, renderer, size, offset, colorkey=None):
+    image = pygame.image.load(fname)
+    if colorkey is not None:
+        image.set_colorkey(colorkey)
+
+    texture = sdl2.Texture.from_surface(renderer, image)
+
+    w, h = image.get_size()
+    steps_x = w //size
+    steps_y = h // size
+
+    sprites = {f'{x}-{y}': pygame.Rect(x * offset, y * offset, size, size)
+               for x in range(steps_x)
+               for y in range(steps_y)}
+
+    return texture, sprites
+
+
+def random_vector(min_speed, max_speed):
+    angle = glm.radians(random() * 360)
+    length = min_speed + random() * (max_speed - min_speed)
+    v = glm.vec2(1, 0) * length
+
+    return glm.rotate(v, angle)

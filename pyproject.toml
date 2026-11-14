@@ -1,0 +1,51 @@
+[project]
+name = "zegame"
+description = "zegame - A Game Template"
+version = "0.0.1"
+readme = "README.md"
+
+authors = [
+    { name="Michael Lamertz", email="michael.lamertz@gmail.com" }
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries :: pygame",
+]
+
+license = "MIT"
+license-files = ["LICENSE"]
+
+dependencies = [
+    'pygame-ce',
+    'pyglm',
+    'ddframework @ git+https://forgejo.indieandmore.photography/dickerdackel/ddframework',
+    'patternengine @ git+https://forgejo.indieandmore.photography/dickerdackel/patternengine',
+    'pgcooldown',
+    'rpeasings',
+    'tinyecs[all]',
+]
+
+[project.scripts]
+zegame = "zegame.__main__:main"
+
+[project.urls]
+homepage = "https://github.com/dickerdackel/zegame"
+bugtracker = "https://github.com/DickerDackel/zegame/issues"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+addopts = "-rA"
+testpaths = [
+    "tests",
+]
+
+[tool.cibuildwheel]
+# Don't build for pypy
+skip = "pp*"
+build = ["cp310-*", "cp311-*", "cp312-*", "cp313-*", "cp314-*", "cp315-*"]

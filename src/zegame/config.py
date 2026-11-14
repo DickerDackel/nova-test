@@ -1,0 +1,79 @@
+from importlib.resources import files
+from types import SimpleNamespace
+
+import pygame
+
+from ddframework.gridlayout import GridLayout
+
+TITLE = 'ZeGame'
+SCREEN = pygame.Rect(0, 0, 640, 360)
+WINDOW = pygame.Rect(0, 0, 1920, 1080)
+FPS = 60
+
+ASSETS = files('zegame.assets')
+
+ROWS, COLUMNS = 22, 16
+TILESIZE = 16
+
+PLAYER_SPEED = 100
+
+DEFAULT_MAX_BALLS = 4
+DEFAULT_SHOOT_COOLDOWN = 0.5
+DEFAULT_BALL_SPEED = 150
+
+pygame.font.init()
+
+basefont = ASSETS / 'DSEG14Classic-Regular.ttf'
+FONTS = SimpleNamespace(
+    tiny=pygame.font.Font(basefont, 6),
+    small=pygame.font.Font(basefont, 8),
+    normal=pygame.font.Font(basefont, 11),
+    large=pygame.font.Font(basefont, 16),
+    larger=pygame.font.Font(basefont, 24),
+    huge=pygame.font.Font(basefont, 32),
+    giant=pygame.font.Font(basefont, 64),
+)
+
+COLORS = SimpleNamespace(
+    background=pygame.Color('darkslategrey'),
+    default=pygame.Color('limegreen'),
+)
+
+WALLS = {
+    'nw': '18-0',
+    'n':  '19-0',
+    'ne': '20-0',
+    'w':  '18-1',
+    'e':  '20-1',
+    'sw': '18-2',
+    's':  '19-2',
+    'se': '20-2',
+}
+
+MOBS_COLOR = [
+    '4-0', '5-0', '6-0', '7-0', '8-0', '9-0', '10-0', '11-0', '12-0', '13-0', '14-0', '15-0',
+    '4-1', '5-1', '6-1', '7-1', '8-1', '9-1', '10-1', '11-1', '12-1',
+]
+
+MOBS_1BIT = [
+    '24-0', '25-0', '26-0', '27-0', '28-0', '29-0', '30-0', '31-0',
+    '24-1', '25-1', '26-1', '27-1', '28-1', '29-1', '30-1', '31-1',
+    '24-2', '25-2', '26-2', '27-2', '28-2', '29-2', '30-2', '31-2',
+    '24-3', '25-3', '26-3', '27-3', '28-3', '29-3', '30-3', '31-3',
+    '24-4', '25-4', '26-4', '27-4', '28-4', '29-4', '30-4', '31-4',
+    '24-5', '25-5', '26-5', '27-5', '28-5', '29-5', '30-5', '31-5',
+    '24-6', '25-6', '26-6', '27-6', '28-6', '29-6', '30-6', '31-6',
+    '24-7', '25-7', '26-7', '27-7', '28-7', '29-7', '30-7', '31-7',
+    '24-8', '25-8', '26-8', '27-8', '28-8', '29-8', '30-8', '31-8',
+    '24-9', '25-9', '26-9', '27-9', '28-9', '29-9', '30-9', '31-9',
+]
+
+CURSORS_1BIT = [
+    '20-14', '21-14', '22-14', '23-14', '24-14', '25-14', '26-14', '27-14', '28-14', '29-14', '30-14', '31-14',
+]
+
+DEFAULT_CURSOR = 1
+
+BALLS_1BIT = [
+    '5-24', '6-24', '7-24', '8-24',
+]
