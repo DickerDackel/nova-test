@@ -1,12 +1,20 @@
+from functools import partial
+from random import random
+
 import pygame
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit
+from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.statemachine import StateMachine
-from pgcooldown import CronD
+from pgcooldown import Cooldown, CronD
 
+import zegame.compsys as zcs
+import zegame.config as C
 import zegame.globals as G
+from zegame.launchers import mk_mob_drop
+
 
 sm = StateMachine()
 sm.add('setup', 'run')
@@ -26,6 +34,11 @@ class State(GameState):
 
         self.walker = sm.walker()
         self.state = next(self.walker)
+
+        self.playfield_grid = GridLayout.from_cells(C.COLUMNS, C.ROWS, C.TILESIZE)
+        self.playfield_grid.center = self.app.logical_rect.center
+
+        self.drop_cooldown = Cooldown(2 * C.MOB_MARCH_COOLDOWN, cold=True)
 
     def restart(self, from_state, result):
         ...
@@ -49,8 +62,18 @@ class State(GameState):
         G.mb = pygame.mouse.get_pressed()
         G.keys = pygame.key.get_pressed()
 
+    def launch_squadron(self):
+        for y in range(11):
+            for x in range(10):
+                march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
+                pos = self.playfield_grid(2 + x, 2 + y, 1, 1).center
+                callback = partial(mk_mob_drop, pos, march_cooldown)
+                t = 0.5 * random()
+                self.crond.add(Cooldown(t), callback)
+
     def update_setup(self, dt):
         self.state = next(self.walker)
+        self.launch_squadron()
 
     def update_run(self, dt):
         ...
@@ -92,6 +115,7 @@ class State(GameState):
         ecs.run_system(cs.sys_friction, cs.Comp.MOMENTUM, cs.Comp.FRICTION, dt=dt)
         ecs.run_system(cs.sys_gravity, cs.Comp.MOMENTUM, cs.Comp.GRAVITY, dt=dt)
         ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
+        ecs.run_system(zcs.sys_march, cs.Comp.PRSA, cs.Comp.MARCH_COOLDOWN)
 
         # Lifecycle and reaping ----------------------------------------
         ecs.run_system(cs.sys_container, cs.Comp.PRSA, cs.Comp.CONTAINER)
@@ -102,6 +126,7 @@ class State(GameState):
 
     def draw(self):
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
-        # ecs.run_system(0, cs.sys_draw_sprite, cs.Comp.SPRITE, cs.Comp.PRSA)
+
+        debug_grid(self.app.renderer, self.playfield_grid)
 
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'

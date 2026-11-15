@@ -7,7 +7,7 @@ from ddframework.gridlayout import GridLayout
 
 TITLE = 'ZeGame'
 SCREEN = pygame.Rect(0, 0, 640, 360)
-WINDOW = pygame.Rect(0, 0, 1920, 1080)
+WINDOW = pygame.Rect(0, 0, 1280, 720)
 FPS = 60
 
 ASSETS = files('zegame.assets')
@@ -20,6 +20,9 @@ PLAYER_SPEED = 100
 DEFAULT_MAX_BALLS = 4
 DEFAULT_SHOOT_COOLDOWN = 0.5
 DEFAULT_BALL_SPEED = 150
+
+MOB_STEP_LENGTH = 16
+MOB_MARCH_COOLDOWN = 1.5
 
 pygame.font.init()
 
