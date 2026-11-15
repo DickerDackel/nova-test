@@ -23,7 +23,8 @@ DEFAULT_BALL_SPEED = 150
 
 pygame.font.init()
 
-basefont = ASSETS / 'DSEG14Classic-Regular.ttf'
+# basefont = ASSETS / 'DSEG14Classic-Regular.ttf'
+basefont = ASSETS / 'Kenney Mini Square Mono.ttf'
 FONTS = SimpleNamespace(
     tiny=pygame.font.Font(basefont, 6),
     small=pygame.font.Font(basefont, 8),
