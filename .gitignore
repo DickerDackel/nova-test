@@ -1,4 +1,5 @@
 # Mine...
+3rdparty
 Session.vim
 ddframework
 lfo
@@ -7,6 +8,11 @@ patternengine-demo
 pgcooldown
 rpeasings
 tinyecs
+tinyecs-compsys
+tinyecs-compsys-base
+tinyecs-compsys-dynamics
+tinyecs-compsys-sdl2
+tinyecs-compsys-patternengine
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
