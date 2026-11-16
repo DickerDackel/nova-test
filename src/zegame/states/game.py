@@ -275,21 +275,20 @@ class Game(GameState):
         player_prsa = ecs.comp_of_eid(Entity.PLAYER, cs.Comp.PRSA)
         eid = mk_ball(player_prsa.pos, eid=f'ball-{self.available_balls}')
 
-        # Make sure when the entity is killed, the component is removed from
-        # nova.  Also put the ball back into the pool.
-        def cleanup_shot(eid):
+        # Make sure when the entity is killed, the component is removed from nova.
+        def cleanup_nova(eid):
+            # FIXME
+            ecs.remove_component(eid, cs.Comp.IS_KILLED)
             body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
-            ecs.remove_component(eid, cs.Comp.NOVA_BODY)
-            print(f'removing body {body} from ball {eid}')
-            print(f'removing body {body} from mob {eid}')
-            for b in G.space.iter_bodies():
-                if b is body:
-                    print('found!')
-                    break
-            else:
-                print('not found!')
-            G.space.remove_rigidbody(body)
+            body.position = nova.Vector2(20, 100)
+            ecs.remove_component(eid, cs.Comp.MOMENTUM)
 
+            # print(f'removing body {body} from ball {eid}')
+            # G.space.remove_rigidbody(body)
+            # print('still alive')
+
+        # Also put the ball back into the pool.
+        def cleanup_ballcount(eid):
             slot_prsa = ecs.comp_of_eid(self.slotted_balls[self.available_balls], cs.Comp.PRSA)
             slot_prsa.alpha = 255
             self.available_balls += 1
@@ -313,7 +312,7 @@ class Game(GameState):
         space.add_rigidbody(body)
 
         ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-        ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_shot)
+        ecs.add_component(eid, cs.Comp.FOLLOWUP, {cleanup_nova, cleanup_ballcount})
 
     def collision(self, space, event, user_arg):
         eid_a = ecs.eid_of_comp(event.body_a)
@@ -323,7 +322,11 @@ class Game(GameState):
         print(f'{eid_a=} --> {eid_b=}')
 
         for eid in eid_a:
-            ecs.add_component(eid, cs.Comp.IS_KILLED, True)
+            print(f'marking {eid}')
+            if not eid.startswith('ball-'):
+                ecs.add_component(eid, cs.Comp.IS_KILLED, True)
 
         for eid in eid_b:
-            ecs.add_component(eid, cs.Comp.IS_KILLED, True)
+            print(f'marking {eid}')
+            if not eid.startswith('ball-'):
+                ecs.add_component(eid, cs.Comp.IS_KILLED, True)

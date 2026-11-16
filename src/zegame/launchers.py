@@ -88,16 +88,15 @@ def mk_mob_impact(pos):
         space.add_rigidbody(body)
 
         def followup(eid):
-            body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
-            ecs.remove_component(eid, cs.Comp.NOVA_BODY)
-            print(f'removing body {body} from mob {eid}')
-            for b in G.space.iter_bodies():
-                if b is body:
-                    print('found!')
-                    break
-            else:
-                print('not found!')
-            G.space.remove_rigidbody(body)
+            # FIXME
+            ecs.remove_component(eid, cs.Comp.IS_KILLED)
+            body, prsa = ecs.comps_of_eid(eid, cs.Comp.NOVA_BODY, cs.Comp.PRSA)
+            body.position = nova.Vector2(20, 100)
+            prsa.pos = vec2(20, 100)
+
+            # print(f'removing body {body} from mob {eid}')
+            # G.space.remove_rigidbody(body)
+            # print('still alive')
 
         eid = ecs.create_entity()
         ecs.add_component(eid, cs.Comp.SPRITE, sprite)
