@@ -22,6 +22,7 @@ dependencies = [
     'pygame-ce',
     'pyglm',
     'ddframework @ git+https://forgejo.indieandmore.photography/dickerdackel/ddframework',
+    'novaphysics',
     'patternengine @ git+https://forgejo.indieandmore.photography/dickerdackel/patternengine',
     'pgcooldown',
     'rpeasings',

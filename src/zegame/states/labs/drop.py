@@ -13,6 +13,7 @@ from pgcooldown import Cooldown, CronD
 import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
+
 from zegame.launchers import mk_mob_drop
 
 
@@ -63,13 +64,24 @@ class State(GameState):
         G.keys = pygame.key.get_pressed()
 
     def launch_squadron(self):
-        for y in range(11):
+        for y in range(5):
             for x in range(10):
-                march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
-                pos = self.playfield_grid(2 + x, 2 + y, 1, 1).center
-                callback = partial(mk_mob_drop, pos, march_cooldown)
-                t = 0.5 * random()
+                pos = self.playfield_grid(3 + x, 2 + y, 1, 1).center
+                callback = partial(mk_mob_drop, pos)
+                t = 10 * random()
                 self.crond.add(Cooldown(t), callback)
+
+        def start_marching():
+            def start_marching(entities):
+                for eid, _ in entities:
+                    march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
+                    ecs.add_component(eid, cs.Comp.MARCH_COOLDOWN, march_cooldown)
+                    ecs.add_component(eid, cs.Comp.IS_MOB, True)
+                    ecs.remove_component(eid, cs.Comp.IS_SQUADRON)
+
+            ecs.run_bulk_system(start_marching, cs.Comp.IS_SQUADRON)
+
+        self.crond.add(Cooldown(12), start_marching)
 
     def update_setup(self, dt):
         self.state = next(self.walker)

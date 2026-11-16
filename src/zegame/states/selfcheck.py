@@ -49,9 +49,6 @@ class SelfCheck(GameState):
         key = self.sheet[self.sheet_idx]
         atlas = CACHE['texture'][key]
         rects = CACHE['atlas'][key].values()
-        from pprint import pprint
-        pprint(rects)
-        print(len(rects))
 
         for r in rects:
             atlas.draw(srcrect=r, dstrect=r)

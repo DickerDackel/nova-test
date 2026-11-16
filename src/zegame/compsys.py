@@ -1,16 +1,39 @@
 from aenum import extend_enum
 
+import nova
+import pygame
 import tinyecs.compsys as cs
+
+from glm import vec2
 
 import zegame.config as C
 
 
 extend_enum(cs.Comp, 'IS_MOB')
+extend_enum(cs.Comp, 'IS_SQUADRON')
 extend_enum(cs.Comp, 'MARCH_COOLDOWN')
+extend_enum(cs.Comp, 'NOVA_BODY')
 
 
-def sys_march(eid, prsa, march_cooldown):
-    print('march')
+def sys_march(eid, prsa, body, march_cooldown):
+    print('step')
     if march_cooldown.cold():
         march_cooldown.reset()
         prsa.pos += (0, C.MOB_STEP_LENGTH)
+        body.position = nova.Vector2(*prsa.pos)
+
+
+def sys_nova_to_prsa(eid, prsa, body):
+    prsa.pos = vec2(*body.position)
+
+
+def sys_bulk_draw_nova_entities(entities, *, renderer):
+    bkp_draw_color = renderer.draw_color
+    renderer.draw_color = 'yellow'
+    r = pygame.Rect(0, 0, 16, 16)
+
+    for eid, body in entities:
+        pos = vec2(*body.position)
+        renderer.draw_rect(r.move_to(center=pos))
+
+    renderer.draw_color = bkp_draw_color

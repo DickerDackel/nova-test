@@ -5,6 +5,7 @@ from importlib import import_module
 from importlib.resources import files
 from os import environ
 
+import nova
 import pygame
 import tinyecs.compsys as cs
 
@@ -51,6 +52,8 @@ def main():
     G.mb = pygame.mouse.get_pressed()
     G.mp = pygame.mouse.get_pos()
     G.keys = pygame.key.get_pressed()
+
+    G.space = nova.Space()
 
     # Slurp assets -----------------------------------------------------
     fname = C.ASSETS / 'colored_tilemap.png'

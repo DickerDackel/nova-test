@@ -1,7 +1,9 @@
 from enum import StrEnum, auto
-from random import choice
+from functools import partial
+from random import choice, random
 
 import glm
+import nova
 import pygame
 import pygame._sdl2 as sdl2
 
@@ -9,17 +11,19 @@ import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit
-from ddframework.gridlayout import GridLayout
+from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
 from glm import vec2
-from pgcooldown import Cooldown
+from pgcooldown import Cooldown, CronD
 
+import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.launchers import mk_ball, mk_crosshair, mk_player
-from zegame.types import Entity, SpriteLayer
+from zegame.launchers import mk_ball, mk_crosshair, mk_mob_drop, mk_player
+from zegame.utils import nova_update_collision_filter
+from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
 cs.register()
 
@@ -34,6 +38,40 @@ sm = StateMachine()
 sm.add(Phases.CREATE, Phases.PLAY)
 sm.add(Phases.PLAY, Phases.LINGER)
 sm.add(Phases.LINGER, None)
+
+
+def setup_nova(space, grid):
+    space.clear()
+
+    def nova_object_from_rect(space, r):
+        body = nova.RigidBody(type=nova.RigidBodyType.STATIC,
+                              material=C.ZE_ELASTIC_MATERIAL,
+                              position=nova.Vector2(*r.center))
+        shape = nova.ShapeFactory.box(*r.size)
+
+        body.add_shape(shape)
+
+        nova_update_collision_filter(body, group=NovaCollisionGroup.OBSTACLES)
+
+        space.add_rigidbody(body)
+
+    # ground
+    rect = pygame.Rect(0, 0, grid.width, 10).move_to(midtop=grid.midbottom)
+    nova_object_from_rect(space, rect)
+
+    # ceiling
+    rect = pygame.Rect(0, 0, grid.width, 10).move_to(midbottom=grid.midtop)
+    nova_object_from_rect(space, rect)
+
+    # left side
+    rect = pygame.Rect(0, 0, 10, grid.height).move_to(midright=grid.midleft)
+    nova_object_from_rect(space, rect)
+
+    # right side
+    rect = pygame.Rect(0, 0, 10, grid.height).move_to(midleft=grid.midright)
+    nova_object_from_rect(space, rect)
+
+    return space
 
 
 def mk_sprite(texture, srcrect, pos, layer=None, eid=None):
@@ -71,19 +109,34 @@ def mk_playfield(grid):
             mk_sprite(texture, atlas['16-0'], grid(x, y).center, SpriteLayer.GROUND)
 
 
-def mk_mobs(grid):
-    texture = CACHE['texture']['colored_tilemap']
-    atlas = CACHE['atlas']['colored_tilemap']
+def launch_squadron(grid, crond):
+    build_duration = 5
+    for y in range(5):
+        for x in range(10):
+            pos = grid(3 + x, 2 + y, 1, 1).center
+            callback = partial(mk_mob_drop, pos)
+            t = build_duration * random()
+            crond.add(Cooldown(t), callback)
 
-    for x in range(3, 13):
-        for y in range(5, 10):
-            idx = choice(C.MOBS_1BIT)
-            mk_sprite(texture, atlas[idx], grid(x, y).center, SpriteLayer.ENEMIES)
+    def start_marching():
+        print('start marching')
+        def tmp_sys_start_marching(entities):
+            print('marching callback')
+            for eid, _ in entities:
+                march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
+                ecs.add_component(eid, cs.Comp.MARCH_COOLDOWN, march_cooldown)
+                ecs.add_component(eid, cs.Comp.IS_MOB, True)
+                ecs.remove_component(eid, cs.Comp.IS_SQUADRON)
+
+        ecs.run_bulk_system(tmp_sys_start_marching, cs.Comp.IS_SQUADRON)
+
+    crond.add(Cooldown(build_duration + 2), start_marching)
 
 
 class Game(GameState):
     def __init__(self, app):
         self.app = app
+        self.crond = CronD()
 
         self.playfield_grid = GridLayout.from_cells(C.COLUMNS, C.ROWS, C.TILESIZE)
         self.playfield_grid.center = self.app.logical_rect.center
@@ -101,13 +154,15 @@ class Game(GameState):
 
     def reset(self, *args, **kwargs):
         ecs.reset()
+        self.crond.heap = []
+        setup_nova(G.space, self.playfield_grid)
+        G.space.set_contact_callback(self.collision, nova.ContactEventType.ADDED)
+
         self.walker = sm.walker()
         self.state = next(self.walker)
 
         mk_player(self.playfield_grid)
         mk_crosshair(G.mp)
-
-        # pygame.mouse.set_pos(self.app.logical_rect.center)
 
     def restart(self, from_state, result):
         ...
@@ -120,41 +175,6 @@ class Game(GameState):
                 raise StateExit(0)
         elif e.type == pygame.MOUSEMOTION:
             self.emouse_pos = e.pos
-
-    def update_create(self, dt):
-        mk_playfield(self.playfield_grid)
-
-        self.balls = [mk_ball(self.screen_grid(i, 0).center)
-                      for i in range(self.max_balls)]
-        self.available_balls = len(self.balls)
-
-        self.state = next(self.walker)
-
-    def update_play(self, dt):
-        v = vec2()
-        if G.keys[pygame.K_w]: v += (0, -1)
-        if G.keys[pygame.K_s]: v += (0, 1)
-        if G.keys[pygame.K_a]: v += (-1, 0)
-        if G.keys[pygame.K_d]: v += (1, 0)
-        if glm.length(v): v = glm.normalize(v)
-        ecs.update_component(Entity.PLAYER, cs.Comp.MOMENTUM, v * C.PLAYER_SPEED)
-
-        if G.mb[0] and self.fire_cooldown.cold() and self.available_balls > 0:
-            self.fire_cooldown.reset()
-            self.available_balls -= 1
-
-            slot_prsa = ecs.comp_of_eid(self.balls[self.available_balls], cs.Comp.PRSA)
-            slot_prsa.alpha = 128
-
-            pprsa = ecs.comp_of_eid(Entity.PLAYER, cs.Comp.PRSA)
-            eid = mk_ball(pprsa.pos)
-            delta = G.mp - pprsa.pos
-            if glm.length(delta):
-                v = glm.normalize(delta) * C.DEFAULT_BALL_SPEED
-                ecs.add_component(eid, cs.Comp.MOMENTUM, v)
-
-    def update_linger(self, dt):
-        ...
 
     def update(self, dt):
         G.keys = pygame.key.get_pressed()
@@ -169,4 +189,141 @@ class Game(GameState):
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
 
     def draw(self):
+        debug_grid(self.app.renderer, self.playfield_grid)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
+        self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
+
+        ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
+
+    def update_create(self, dt):
+        mk_playfield(self.playfield_grid)
+
+        self.slotted_balls = [mk_ball(self.screen_grid(i, 0).center)
+                              for i in range(self.max_balls)]
+        self.available_balls = self.max_balls
+
+        launch_squadron(self.playfield_grid, self.crond)
+
+        self.state = next(self.walker)
+
+    def update_play(self, dt):
+        v = vec2()
+        if G.keys[pygame.K_w]: v += (0, -1)
+        if G.keys[pygame.K_s]: v += (0, 1)
+        if G.keys[pygame.K_a]: v += (-1, 0)
+        if G.keys[pygame.K_d]: v += (1, 0)
+        if glm.length(v): v = glm.normalize(v)
+        ecs.update_component(Entity.PLAYER, cs.Comp.MOMENTUM, v * C.PLAYER_SPEED)
+
+        if G.mb[0] and self.fire_cooldown.cold() and self.available_balls > 0:
+            self.fire_cooldown.reset()
+            self.fire_shot()
+
+        self.crond.update()
+        G.space.step(dt)
+
+        # global -------------------------------------------------------
+        ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
+
+        # Time based ---------------------------------------------------
+        ecs.run_system(cs.sys_crond, cs.Comp.CROND)
+        ecs.run_system(cs.sys_timer, cs.Comp.TIMER)
+        ecs.run_system(cs.sys_emitter, cs.Comp.EMITTER, cs.Comp.PRSA)
+
+        # Dynamics and mutators ----------------------------------------
+        ecs.run_system(cs.sys_lerp_alpha, cs.Comp.LERP_ALPHA, cs.Comp.PRSA)
+        ecs.run_system(cs.sys_lerp_angle, cs.Comp.LERP_ANGLE, cs.Comp.PRSA)
+        ecs.run_system(cs.sys_lerp_momentum, cs.Comp.LERP_MOMENTUM, cs.Comp.PRSA)
+        ecs.run_system(cs.sys_lerp_position, cs.Comp.LERP_POSITION, cs.Comp.PRSA)
+        ecs.run_system(cs.sys_lerp_scale, cs.Comp.LERP_SCALE, cs.Comp.PRSA)
+        ecs.run_system(cs.sys_sprite_anim, cs.Comp.SPRITE_ANIM)
+
+        # Aiming and tracking ------------------------------------------
+        ecs.run_system(cs.sys_anchor, cs.Comp.PRSA, cs.Comp.ANCHOR)
+        ecs.run_system(cs.sys_aim_at, cs.Comp.PRSA, cs.Comp.ANCHOR)
+        ecs.run_system(cs.sys_align_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, cs.Comp.ALIGN_MOMENTUM)
+        ecs.run_system(cs.sys_align_with, cs.Comp.PRSA, cs.Comp.ALIGN_WITH)
+        ecs.run_system(cs.sys_track_direct, cs.Comp.PRSA, cs.Comp.MOMENTUM, cs.Comp.TRACK_DIRECT, dt=dt)
+        ecs.run_system(cs.sys_track_propnav, cs.Comp.PRSA, cs.Comp.MOMENTUM, cs.Comp.TRACK_PROPNAV, dt=dt)
+        ecs.run_system(cs.sys_bounce, cs.Comp.PRSA, cs.Comp.SPRITE, cs.Comp.MOMENTUM, cs.Comp.WORLD)
+
+        # Momentum mutators --------------------------------------------
+        ecs.run_system(cs.sys_friction, cs.Comp.MOMENTUM, cs.Comp.FRICTION, dt=dt)
+        ecs.run_system(cs.sys_gravity, cs.Comp.MOMENTUM, cs.Comp.GRAVITY, dt=dt)
+        ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
+        ecs.run_system(zcs.sys_march, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.MARCH_COOLDOWN)
+        ecs.run_system(zcs.sys_nova_to_prsa, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
+
+        # Lifecycle and reaping ----------------------------------------
+        ecs.run_system(cs.sys_container, cs.Comp.PRSA, cs.Comp.CONTAINER)
+        ecs.run_system(cs.sys_lifetime, cs.Comp.LIFETIME)
+        ecs.run_system(cs.sys_followup, cs.Comp.IS_KILLED, cs.Comp.FOLLOWUP)
+        ecs.run_system(cs.sys_kill_with_parent, cs.Comp.KILL_WITH_PARENT)
+        ecs.run_system(cs.sys_reap, cs.Comp.IS_KILLED)
+
+    def update_linger(self, dt):
+        ...
+
+    def fire_shot(self):
+        self.available_balls -= 1
+
+        # Shade ball slot
+        slot_prsa = ecs.comp_of_eid(self.slotted_balls[self.available_balls], cs.Comp.PRSA)
+        slot_prsa.alpha = 128
+
+        # Then launch...
+        player_prsa = ecs.comp_of_eid(Entity.PLAYER, cs.Comp.PRSA)
+        eid = mk_ball(player_prsa.pos, eid=f'ball-{self.available_balls}')
+
+        # Make sure when the entity is killed, the component is removed from
+        # nova.  Also put the ball back into the pool.
+        def cleanup_shot(eid):
+            body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
+            ecs.remove_component(eid, cs.Comp.NOVA_BODY)
+            print(f'removing body {body} from ball {eid}')
+            print(f'removing body {body} from mob {eid}')
+            for b in G.space.iter_bodies():
+                if b is body:
+                    print('found!')
+                    break
+            else:
+                print('not found!')
+            G.space.remove_rigidbody(body)
+
+            slot_prsa = ecs.comp_of_eid(self.slotted_balls[self.available_balls], cs.Comp.PRSA)
+            slot_prsa.alpha = 255
+            self.available_balls += 1
+
+        delta = G.mp - player_prsa.pos
+        if glm.length(delta):
+            v = glm.normalize(delta) * C.DEFAULT_BALL_SPEED
+        else:
+            angle = random() * 30 - 15 - 90
+            v = glm.rotate(vec2(1), glm.radians(angle))
+
+        space = G.space
+        body = nova.RigidBody(type=nova.RigidBodyType.DYNAMIC,
+                              material=C.ZE_ELASTIC_MATERIAL,
+                              position=nova.Vector2(player_prsa.pos))
+        shape = nova.ShapeFactory.circle(8)
+        body.add_shape(shape)
+        body.linear_velocity = nova.Vector2(*v)
+        nova_update_collision_filter(body, group=NovaCollisionGroup.PLAYER)
+
+        space.add_rigidbody(body)
+
+        ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
+        ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_shot)
+
+    def collision(self, space, event, user_arg):
+        eid_a = ecs.eid_of_comp(event.body_a)
+        eid_b = ecs.eid_of_comp(event.body_b)
+
+        print(f'{isinstance(eid_a, set)=}  {isinstance(eid_b, set)=}')
+        print(f'{eid_a=} --> {eid_b=}')
+
+        for eid in eid_a:
+            ecs.add_component(eid, cs.Comp.IS_KILLED, True)
+
+        for eid in eid_b:
+            ecs.add_component(eid, cs.Comp.IS_KILLED, True)

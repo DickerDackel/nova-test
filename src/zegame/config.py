@@ -1,6 +1,7 @@
 from importlib.resources import files
 from types import SimpleNamespace
 
+import nova
 import pygame
 
 from ddframework.gridlayout import GridLayout
@@ -19,10 +20,12 @@ PLAYER_SPEED = 100
 
 DEFAULT_MAX_BALLS = 4
 DEFAULT_SHOOT_COOLDOWN = 0.5
-DEFAULT_BALL_SPEED = 150
+DEFAULT_BALL_SPEED = 250
 
 MOB_STEP_LENGTH = 16
-MOB_MARCH_COOLDOWN = 1.5
+MOB_MARCH_COOLDOWN = 5
+
+ZE_ELASTIC_MATERIAL = nova.Material(restitution=1.0, friction=0.0)
 
 pygame.font.init()
 

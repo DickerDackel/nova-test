@@ -1,7 +1,5 @@
 from random import random
 
-import json
-
 import glm
 import pygame
 import pygame._sdl2.video as sdl2
@@ -15,7 +13,7 @@ def load_spritesheet(fname, renderer, size, offset, colorkey=None):
     texture = sdl2.Texture.from_surface(renderer, image)
 
     w, h = image.get_size()
-    steps_x = w //size
+    steps_x = w // size
     steps_y = h // size
 
     sprites = {f'{x}-{y}': pygame.Rect(x * offset, y * offset, size, size)
@@ -31,3 +29,12 @@ def random_vector(min_speed, max_speed):
     v = glm.vec2(1, 0) * length
 
     return glm.rotate(v, angle)
+
+
+def nova_update_collision_filter(body, enabled=None, group=None, category=None, mask=None):
+    cf = body.collision_filter
+    if enabled  is not None: cf.enabled  = enabled
+    if group    is not None: cf.group    = group
+    if category is not None: cf.category = category
+    if mask     is not None: cf.mask     = mask
+    body.collision_filter = cf
