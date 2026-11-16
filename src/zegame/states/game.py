@@ -113,6 +113,8 @@ def launch_squadron(grid, crond):
     build_duration = 5
     for y in range(5):
         for x in range(10):
+    # for y in range(1):
+    #     for x in range(1):
             pos = grid(3 + x, 2 + y, 1, 1).center
             callback = partial(mk_mob_drop, pos)
             t = build_duration * random()
@@ -277,15 +279,11 @@ class Game(GameState):
 
         # Make sure when the entity is killed, the component is removed from nova.
         def cleanup_nova(eid):
-            # FIXME
-            ecs.remove_component(eid, cs.Comp.IS_KILLED)
             body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
-            body.position = nova.Vector2(20, 100)
-            ecs.remove_component(eid, cs.Comp.MOMENTUM)
 
-            # print(f'removing body {body} from ball {eid}')
-            # G.space.remove_rigidbody(body)
-            # print('still alive')
+            print(f'removing body {body} from ball {eid}')
+            G.space.remove_rigidbody(body)
+            print('still alive')
 
         # Also put the ball back into the pool.
         def cleanup_ballcount(eid):

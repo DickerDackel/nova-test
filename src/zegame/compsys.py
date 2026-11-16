@@ -16,7 +16,6 @@ extend_enum(cs.Comp, 'NOVA_BODY')
 
 
 def sys_march(eid, prsa, body, march_cooldown):
-    print('step')
     if march_cooldown.cold():
         march_cooldown.reset()
         prsa.pos += (0, C.MOB_STEP_LENGTH)

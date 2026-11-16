@@ -52,12 +52,31 @@ def mk_crosshair(pos) -> ecs.EntityID:
     return eid
 
 
-def mk_mob(sprite, prsa):
-    prsa.alpha = 255
+def mk_mob(pos, sprite):
+    prsa = PRSA(pos=vec2(pos))
+
+    space = G.space
+    body = nova.RigidBody(type=nova.RigidBodyType.STATIC,
+                          material=C.ZE_ELASTIC_MATERIAL,
+                          position=nova.Vector2(prsa.pos))
+    shape = nova.ShapeFactory.circle(8)
+    body.add_shape(shape)
+    body.collision_filter.group = NovaCollisionGroup.ENEMIES
+    space.add_rigidbody(body)
+
+    def followup(eid):
+        body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
+
+        print(f'removing body {body} from mob {eid}')
+        G.space.remove_rigidbody(body)
+        print('still alive')
+
     eid = ecs.create_entity()
     ecs.add_component(eid, cs.Comp.SPRITE, sprite)
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
     ecs.add_component(eid, cs.Comp.IS_SQUADRON, True)
+    ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
+    ecs.add_component(eid, cs.Comp.FOLLOWUP, followup)
 
 
 def mk_mob_impact(pos):
@@ -78,34 +97,12 @@ def mk_mob_impact(pos):
         srcrect = CACHE['atlas']['tileset_legacy'][dust]
         sprite = cs.TSprite(texture, srcrect, layer=SpriteLayer.FX_GROUND)
 
-        space = G.space
-        body = nova.RigidBody(type=nova.RigidBodyType.STATIC,
-                              material=C.ZE_ELASTIC_MATERIAL,
-                              position=nova.Vector2(prsa.pos))
-        shape = nova.ShapeFactory.circle(8)
-        body.add_shape(shape)
-        body.collision_filter.group = NovaCollisionGroup.ENEMIES
-        space.add_rigidbody(body)
-
-        def followup(eid):
-            # FIXME
-            ecs.remove_component(eid, cs.Comp.IS_KILLED)
-            body, prsa = ecs.comps_of_eid(eid, cs.Comp.NOVA_BODY, cs.Comp.PRSA)
-            body.position = nova.Vector2(20, 100)
-            prsa.pos = vec2(20, 100)
-
-            # print(f'removing body {body} from mob {eid}')
-            # G.space.remove_rigidbody(body)
-            # print('still alive')
-
         eid = ecs.create_entity()
         ecs.add_component(eid, cs.Comp.SPRITE, sprite)
         ecs.add_component(eid, cs.Comp.PRSA, prsa)
         ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
         ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
         ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
-        ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-        ecs.add_component(eid, cs.Comp.FOLLOWUP, followup)
 
 
 def mk_mob_drop(pos, mob_id=None):
@@ -124,9 +121,8 @@ def mk_mob_drop(pos, mob_id=None):
     prsa = cs.PRSA(pos=pos)
 
     def followup(eid):
-        sprite, prsa = ecs.comps_of_eid(eid, cs.Comp.SPRITE, cs.Comp.PRSA)
         mk_mob_impact(prsa.pos)
-        mk_mob(sprite, prsa)
+        mk_mob(prsa.pos, sprite)
 
     eid = ecs.create_entity()
     ecs.add_component(eid, cs.Comp.SPRITE, sprite)
