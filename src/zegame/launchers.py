@@ -1,4 +1,4 @@
-from random import choice, random
+from random import choice, randint, random
 
 import glm
 import nova
@@ -12,6 +12,7 @@ from glm import vec2
 from pgcooldown import Cooldown, LerpThing, LTRepeat
 from rpeasings import easings
 
+import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
@@ -35,26 +36,33 @@ def _mk_base_sprite(spritesheet, name, pos, *, eid=None, **kwargs):
     return eid
 
 
-def mk_explosion(pos):
-    BLAST_DURATION = 0.25
-
-    for i in range(5):
-        lerp_alpha = LerpThing(255, 0, BLAST_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
-        lerp_scale = LerpThing(0.125, 0.5, BLAST_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
+def mk_blast(pos,
+             duration,
+             shapes,
+             layer=0,
+             shards_min=3, shards_max=5,
+             r_min=8, r_max=16,
+             scale_t0=0.25, scale_t1=1,
+             alpha_t0=255, alpha_t1=0,
+             ease='out_quint'):
+    for i in range(randint(shards_min, shards_max)):
+        lifetime = Cooldown(duration)
+        lerp_alpha = LerpThing(alpha_t0, alpha_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
+        lerp_scale = LerpThing(scale_t0, scale_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
 
         direction = glm.rotate(vec2(1, 0), glm.two_pi() * random())
-        distance = 8 + 8 * random()
-        ltpos = LerpThing(0, distance, BLAST_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
-        lerp_pos = cs.LerpPosition(vec2(pos), direction, ltpos)
+        distance = r_min + (r_max - r_min) * random()
+        dest = LerpThing(r_min, distance, duration, ease=easings[ease], repeat=LTRepeat.OFF)
+        lerp_pos = cs.LerpPosition(vec2(pos), direction, dest)
 
-        dust = choice(('19-23', '20-23', '21-23'))
+        shrapnel = choice(shapes)
 
-        eid = _mk_base_sprite('tileset_legacy', dust, pos, layer=SpriteLayer.FX_GROUND)
+        eid = _mk_base_sprite('tileset_legacy', shrapnel, pos, layer=layer)
+        ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
         ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
         ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
         ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
 
-    eid = ecs.create_entity()
 
 def mk_ball(pos, eid=None) -> ecs.EntityID:
     eid = _mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, eid=eid, layer=SpriteLayer.BULLETS, scale=0.5)
@@ -66,6 +74,16 @@ def mk_crosshair(pos) -> ecs.EntityID:
     ecs.add_component(eid, cs.Comp.WANTS_MOUSE, True)
 
     return eid
+
+
+def mk_explosion(pos):
+    mk_blast(pos,
+             duration=0.75,
+             r_min=8, r_max=16,
+             scale_t0=0.125, scale_t1=0.5,
+             alpha_t0=255, alpha_t1=64,
+             shapes=('19-23', '20-23', '21-23'),
+             layer=SpriteLayer.FX_GROUND)
 
 
 # sprite is recycled from previous entity
@@ -81,41 +99,41 @@ def mk_mob(pos, sprite):
     body.collision_filter.group = NovaCollisionGroup.ENEMIES
     space.add_rigidbody(body)
 
-    def followup(eid):
+    def followup1(eid):
+        ecs.remove_component(eid, cs.Comp.IS_KILLED)
+
+        prsa = ecs.comp_of_eid(eid, cs.Comp.PRSA)
+        shake = zcs.Shake(anchor=prsa.pos, distance=0.75)
+        lifetime = Cooldown(0.5)
+
+        ecs.add_component(eid, cs.Comp.SHAKE, shake)
+        ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
+        ecs.add_component(eid, cs.Comp.FOLLOWUP, followup2)
+
+    def followup2(eid):
         prsa, body = ecs.comps_of_eid(eid, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
 
         print(f'removing body {body} from mob {eid}')
         G.space.remove_rigidbody(body)
         print('still alive')
 
-        mk_explosion(pos)
+        mk_explosion(prsa.pos)
 
     eid = ecs.create_entity()
     ecs.add_component(eid, cs.Comp.SPRITE, sprite)
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
     ecs.add_component(eid, cs.Comp.IS_SQUADRON, True)
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-    ecs.add_component(eid, cs.Comp.FOLLOWUP, followup)
+    ecs.add_component(eid, cs.Comp.FOLLOWUP, followup1)
 
 
 def mk_mob_impact(pos):
-    FADE_DURATION = 1
-
-    for i in range(5):
-        lerp_alpha = LerpThing(255, 0, FADE_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
-        lerp_scale = LerpThing(0.25, 2, FADE_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
-        prsa = PRSA(pos=vec2(pos))
-
-        direction = glm.rotate(vec2(1, 0), glm.two_pi() * random())
-        distance = 16 + 16 * random()
-        ltpos = LerpThing(0, distance, FADE_DURATION, ease=easings['out_quint'], repeat=LTRepeat.OFF)
-        lerp_pos = cs.LerpPosition(vec2(pos), direction, ltpos)
-
-        dust = choice(('19-23', '20-23'))
-        eid = _mk_base_sprite('tileset_legacy', dust, pos, layer=SpriteLayer.FX_GROUND)
-        ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
-        ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
-        ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
+    mk_blast(pos,
+             duration=1,
+             shapes=('19-23', '20-23'),
+             scale_t0=0.25, scale_t1=2,
+             r_min=16, r_max=32,
+             layer=SpriteLayer.FX_GROUND)
 
 
 def mk_mob_drop(pos, mob_id=None):

@@ -75,11 +75,9 @@ def setup_nova(space, grid):
 
 
 def launch_squadron(grid, crond):
-    build_duration = 5
+    build_duration = 1.5
     for y in range(5):
         for x in range(10):
-    # for y in range(1):
-    #     for x in range(1):
             pos = grid(3 + x, 2 + y, 1, 1).center
             callback = partial(mk_mob_drop, pos)
             t = build_duration * random()
@@ -198,12 +196,14 @@ class Game(GameState):
         ecs.run_system(cs.sys_emitter, cs.Comp.EMITTER, cs.Comp.PRSA)
 
         # Dynamics and mutators ----------------------------------------
+        ecs.run_system(zcs.sys_nova_to_prsa, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
         ecs.run_system(cs.sys_lerp_alpha, cs.Comp.LERP_ALPHA, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_angle, cs.Comp.LERP_ANGLE, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_momentum, cs.Comp.LERP_MOMENTUM, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_position, cs.Comp.LERP_POSITION, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_scale, cs.Comp.LERP_SCALE, cs.Comp.PRSA)
         ecs.run_system(cs.sys_sprite_anim, cs.Comp.SPRITE_ANIM)
+        ecs.run_system(zcs.sys_shake, cs.Comp.SHAKE, cs.Comp.PRSA)
 
         # Aiming and tracking ------------------------------------------
         ecs.run_system(cs.sys_anchor, cs.Comp.PRSA, cs.Comp.ANCHOR)
@@ -219,7 +219,6 @@ class Game(GameState):
         ecs.run_system(cs.sys_gravity, cs.Comp.MOMENTUM, cs.Comp.GRAVITY, dt=dt)
         ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
         ecs.run_system(zcs.sys_march, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.MARCH_COOLDOWN)
-        ecs.run_system(zcs.sys_nova_to_prsa, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
 
         # Lifecycle and reaping ----------------------------------------
         ecs.run_system(cs.sys_container, cs.Comp.PRSA, cs.Comp.CONTAINER)
