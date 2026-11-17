@@ -21,7 +21,7 @@ import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.launchers import mk_ball, mk_crosshair, mk_mob_drop, mk_player
+from zegame.launchers import mk_ball, mk_crosshair, mk_mob_drop, mk_player, mk_playfield
 from zegame.utils import nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
@@ -72,41 +72,6 @@ def setup_nova(space, grid):
     nova_object_from_rect(space, rect)
 
     return space
-
-
-def mk_sprite(texture, srcrect, pos, layer=None, eid=None):
-    if eid is None:
-        eid = ecs.create_entity()
-    prsa = cs.PRSA(pos=vec2(pos))
-    if layer is not None:
-        sprite = cs.TSprite(texture, srcrect, layer=layer)
-    else:
-        sprite = cs.TSprite(texture, srcrect)
-
-    ecs.add_component(eid, cs.Comp.SPRITE, sprite)
-    ecs.add_component(eid, cs.Comp.PRSA, prsa)
-
-
-def mk_playfield(grid):
-    texture = CACHE['texture']['tileset_legacy']
-    atlas = CACHE['atlas']['tileset_legacy']
-
-    mk_sprite(texture, atlas[C.WALLS['nw']], grid(0, 0).center, SpriteLayer.GROUND)
-    mk_sprite(texture, atlas[C.WALLS['sw']], grid(0, C.ROWS - 1).center, SpriteLayer.GROUND)
-    mk_sprite(texture, atlas[C.WALLS['ne']], grid(C.COLUMNS - 1, 0).center, SpriteLayer.GROUND)
-    mk_sprite(texture, atlas[C.WALLS['se']], grid(C.COLUMNS - 1, C.ROWS - 1).center, SpriteLayer.GROUND)
-
-    for x in range(1, C.COLUMNS - 1):
-        mk_sprite(texture, atlas[C.WALLS['n']], grid(x, 0).center, SpriteLayer.GROUND)
-        mk_sprite(texture, atlas[C.WALLS['s']], grid(x, C.ROWS - 1).center, SpriteLayer.GROUND)
-
-    for y in range(1, C.ROWS - 1):
-        mk_sprite(texture, atlas[C.WALLS['w']], grid(0, y).center, SpriteLayer.GROUND)
-        mk_sprite(texture, atlas[C.WALLS['e']], grid(C.COLUMNS - 1, y).center, SpriteLayer.GROUND)
-
-    for y in range(1, C.ROWS - 1):
-        for x in range(1, C.COLUMNS - 1):
-            mk_sprite(texture, atlas['16-0'], grid(x, y).center, SpriteLayer.GROUND)
 
 
 def launch_squadron(grid, crond):
@@ -195,7 +160,7 @@ class Game(GameState):
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 
-        ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
+        # ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
 
     def update_create(self, dt):
         mk_playfield(self.playfield_grid)

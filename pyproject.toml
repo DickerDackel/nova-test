@@ -19,7 +19,6 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 dependencies = [
-    'aenum',
     'pygame-ce',
     'pyglm',
     'ddframework @ git+https://forgejo.indieandmore.photography/dickerdackel/ddframework',
