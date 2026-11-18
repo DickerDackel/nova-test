@@ -3,6 +3,18 @@ from random import random
 import glm
 import pygame
 import pygame._sdl2.video as sdl2
+import tinyecs as ecs
+import tinyecs.compsys as cs
+
+
+def add_followup(eid, followup):
+    if ecs.eid_has(eid, cs.Comp.FOLLOWUP):
+        # Note, set(set()) doesn't nest but flatten
+        f = {ecs.comp_of_eid(eid, cs.Comp.FOLLOWUP)}
+        f.add(followup)
+        ecs.update_component(eid, cs.Comp.FOLLOWUP, f)
+    else:
+        ecs.add_component(eid, cs.Comp.FOLLOWUP, followup)
 
 
 def load_spritesheet(fname, renderer, size, offset, colorkey=None):
@@ -23,14 +35,6 @@ def load_spritesheet(fname, renderer, size, offset, colorkey=None):
     return texture, sprites
 
 
-def random_vector(min_speed, max_speed):
-    angle = glm.radians(random() * 360)
-    length = min_speed + random() * (max_speed - min_speed)
-    v = glm.vec2(1, 0) * length
-
-    return glm.rotate(v, angle)
-
-
 def nova_update_collision_filter(body, enabled=None, group=None, category=None, mask=None):
     cf = body.collision_filter
     if enabled  is not None: cf.enabled  = enabled
@@ -38,3 +42,11 @@ def nova_update_collision_filter(body, enabled=None, group=None, category=None, 
     if category is not None: cf.category = category
     if mask     is not None: cf.mask     = mask
     body.collision_filter = cf
+
+
+def random_vector(min_speed, max_speed):
+    angle = glm.radians(random() * 360)
+    length = min_speed + random() * (max_speed - min_speed)
+    v = glm.vec2(1, 0) * length
+
+    return glm.rotate(v, angle)

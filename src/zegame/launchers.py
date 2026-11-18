@@ -15,11 +15,12 @@ from rpeasings import easings
 import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
+from zegame.utils import nova_update_collision_filter
 
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
 
-def _mk_base_sprite(spritesheet, name, pos, *, eid=None, **kwargs):
+def mk_base_sprite(spritesheet, name, pos, *, eid=None, **kwargs):
     prsa = cs.PRSA(pos=vec2(pos))
 
     texture = CACHE['texture'][spritesheet]
@@ -57,20 +58,48 @@ def mk_blast(pos,
 
         shrapnel = choice(shapes)
 
-        eid = _mk_base_sprite('tileset_legacy', shrapnel, pos, layer=layer)
+        eid = mk_base_sprite('tileset_legacy', shrapnel, pos, layer=layer)
         ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
         ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
         ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
         ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
 
 
-def mk_ball(pos, eid=None) -> ecs.EntityID:
-    eid = _mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, eid=eid, layer=SpriteLayer.BULLETS, scale=0.5)
+def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
+    space = G.space
+    body = nova.RigidBody(type=nova.RigidBodyType.DYNAMIC,
+                          material=C.ZE_ELASTIC_MATERIAL,
+                          position=nova.Vector2(*pos))
+    shape = nova.ShapeFactory.circle(8)
+    body.add_shape(shape)
+    body.linear_velocity = nova.Vector2(*momentum)
+    nova_update_collision_filter(body, group=NovaCollisionGroup.PLAYER)
+    space.add_rigidbody(body)
+
+    # Make sure when the entity is killed, the component is removed from nova.
+    def cleanup_nova(eid):
+        body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
+        ecs.remove_component(eid, cs.Comp.NOVA_BODY)
+        G.space.remove_rigidbody(body)
+        print(f'rigid body removed: {body}  {eid}')
+
+    eid = mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, eid=eid, layer=SpriteLayer.BULLETS, scale=0.5)
+    ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
+    ecs.add_component(eid, cs.Comp.HEALTH, C.BALL_HEALTH_INITIAL)
+    ecs.add_component(eid, cs.Comp.DAMAGE, C.BALL_DAMAGE_INITIAL)
+    ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
+
+    print(f'created ball {eid} with {body=}')
+
     return eid
 
 
+def mk_ball_slot(pos):
+    return mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, layer=SpriteLayer.HUD, scale=0.5)
+
+
 def mk_crosshair(pos) -> ecs.EntityID:
-    eid = _mk_base_sprite('tileset_legacy', C.CURSORS_1BIT[1], pos, layer=SpriteLayer.HUD)
+    eid = mk_base_sprite('tileset_legacy', C.CURSORS_1BIT[1], pos, layer=SpriteLayer.HUD)
     ecs.add_component(eid, cs.Comp.WANTS_MOUSE, True)
 
     return eid
@@ -99,7 +128,7 @@ def mk_mob(pos, sprite):
     body.collision_filter.group = NovaCollisionGroup.ENEMIES
     space.add_rigidbody(body)
 
-    def followup1(eid):
+    def add_shake(eid):
         ecs.remove_component(eid, cs.Comp.IS_KILLED)
 
         prsa = ecs.comp_of_eid(eid, cs.Comp.PRSA)
@@ -108,14 +137,14 @@ def mk_mob(pos, sprite):
 
         ecs.add_component(eid, cs.Comp.SHAKE, shake)
         ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
-        ecs.add_component(eid, cs.Comp.FOLLOWUP, followup2)
+        ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
 
-    def followup2(eid):
+    def cleanup_nova(eid):
         prsa, body = ecs.comps_of_eid(eid, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
 
-        print(f'removing body {body} from mob {eid}')
+        ecs.remove_component(eid, cs.Comp.NOVA_BODY)
         G.space.remove_rigidbody(body)
-        print('still alive')
+        print(f'RIGID BODY {body} removed from {eid}')
 
         mk_explosion(prsa.pos)
 
@@ -123,8 +152,11 @@ def mk_mob(pos, sprite):
     ecs.add_component(eid, cs.Comp.SPRITE, sprite)
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
     ecs.add_component(eid, cs.Comp.IS_SQUADRON, True)
+    ecs.add_component(eid, cs.Comp.IS_MOB, True)
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-    ecs.add_component(eid, cs.Comp.FOLLOWUP, followup1)
+    ecs.add_component(eid, cs.Comp.FOLLOWUP, add_shake)
+    ecs.add_component(eid, cs.Comp.HEALTH, C.MOB_HEALTH_INITIAL)
+    ecs.add_component(eid, cs.Comp.DAMAGE, C.MOB_DAMAGE_INITIAL)
 
 
 def mk_mob_impact(pos):
@@ -146,12 +178,11 @@ def mk_mob_drop(pos, mob_id=None):
         mob_id = choice(C.MOBS_1BIT)
 
     def followup(eid):
-        print('2:', ecs.eidx[eid])
         prsa, sprite = ecs.comps_of_eid(eid, cs.Comp.PRSA, cs.Comp.SPRITE)
         mk_mob_impact(prsa.pos)
         mk_mob(prsa.pos, sprite)
 
-    eid = _mk_base_sprite('tileset_legacy', mob_id, pos, layer=SpriteLayer.ENEMIES)
+    eid = mk_base_sprite('tileset_legacy', mob_id, pos, layer=SpriteLayer.ENEMIES)
     ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
     ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
     ecs.add_component(eid, cs.Comp.FOLLOWUP, followup)
@@ -162,26 +193,26 @@ def mk_mob_drop(pos, mob_id=None):
 def mk_player(pos) -> ecs.EntityID:
     pos = C.PLAYER_INITIAL_POS
 
-    eid = _mk_base_sprite('tileset_legacy', C.MOBS_1BIT[1], pos,
+    eid = mk_base_sprite('tileset_legacy', C.MOBS_1BIT[1], pos,
                           eid=Entity.PLAYER, layer=SpriteLayer.PLAYER)
 
     return eid
 
 
 def mk_playfield(grid):
-    _mk_base_sprite('tileset_legacy', C.WALLS['nw'], grid(0, 0).center, layer=SpriteLayer.GROUND)
-    _mk_base_sprite('tileset_legacy', C.WALLS['sw'], grid(0, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
-    _mk_base_sprite('tileset_legacy', C.WALLS['ne'], grid(C.COLUMNS - 1, 0).center, layer=SpriteLayer.GROUND)
-    _mk_base_sprite('tileset_legacy', C.WALLS['se'], grid(C.COLUMNS - 1, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
+    mk_base_sprite('tileset_legacy', C.WALLS['nw'], grid(0, 0).center, layer=SpriteLayer.GROUND)
+    mk_base_sprite('tileset_legacy', C.WALLS['sw'], grid(0, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
+    mk_base_sprite('tileset_legacy', C.WALLS['ne'], grid(C.COLUMNS - 1, 0).center, layer=SpriteLayer.GROUND)
+    mk_base_sprite('tileset_legacy', C.WALLS['se'], grid(C.COLUMNS - 1, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
 
     for x in range(1, C.COLUMNS - 1):
-        _mk_base_sprite('tileset_legacy', C.WALLS['n'], grid(x, 0).center, layer=SpriteLayer.GROUND)
-        _mk_base_sprite('tileset_legacy', C.WALLS['s'], grid(x, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
+        mk_base_sprite('tileset_legacy', C.WALLS['n'], grid(x, 0).center, layer=SpriteLayer.GROUND)
+        mk_base_sprite('tileset_legacy', C.WALLS['s'], grid(x, C.ROWS - 1).center, layer=SpriteLayer.GROUND)
 
     for y in range(1, C.ROWS - 1):
-        _mk_base_sprite('tileset_legacy', C.WALLS['w'], grid(0, y).center, layer=SpriteLayer.GROUND)
-        _mk_base_sprite('tileset_legacy', C.WALLS['e'], grid(C.COLUMNS - 1, y).center, layer=SpriteLayer.GROUND)
+        mk_base_sprite('tileset_legacy', C.WALLS['w'], grid(0, y).center, layer=SpriteLayer.GROUND)
+        mk_base_sprite('tileset_legacy', C.WALLS['e'], grid(C.COLUMNS - 1, y).center, layer=SpriteLayer.GROUND)
 
     for y in range(1, C.ROWS - 1):
         for x in range(1, C.COLUMNS - 1):
-            _mk_base_sprite('tileset_legacy', '16-0', grid(x, y).center, layer=SpriteLayer.GROUND)
+            mk_base_sprite('tileset_legacy', '16-0', grid(x, y).center, layer=SpriteLayer.GROUND)

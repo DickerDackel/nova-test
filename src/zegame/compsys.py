@@ -12,6 +12,8 @@ from glm import vec2
 import zegame.config as C
 
 
+extend_enum(cs.Comp, 'DAMAGE')
+extend_enum(cs.Comp, 'HEALTH')
 extend_enum(cs.Comp, 'IS_MOB')
 extend_enum(cs.Comp, 'IS_SQUADRON')
 extend_enum(cs.Comp, 'MARCH_COOLDOWN')
@@ -40,7 +42,7 @@ def sys_bulk_draw_nova_entities(entities, *, renderer):
 def sys_march(eid, prsa, body, march_cooldown):
     if march_cooldown.cold():
         march_cooldown.reset()
-        prsa.pos += (0, C.MOB_STEP_LENGTH)
+        prsa.pos += (0, C.MOB_MARCH_STEP)
         body.position = nova.Vector2(*prsa.pos)
 
 

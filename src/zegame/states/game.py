@@ -21,8 +21,8 @@ import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.launchers import mk_ball, mk_crosshair, mk_mob_drop, mk_player, mk_playfield
-from zegame.utils import nova_update_collision_filter
+from zegame.launchers import mk_ball, mk_ball_slot, mk_crosshair, mk_mob_drop, mk_player, mk_playfield
+from zegame.utils import add_followup, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
 cs.register()
@@ -84,16 +84,13 @@ def launch_squadron(grid, crond):
             crond.add(Cooldown(t), callback)
 
     def start_marching():
-        print('start marching')
-        def tmp_sys_start_marching(entities):
-            print('marching callback')
+        def inner_sys_start_marching(entities):
             for eid, _ in entities:
                 march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
                 ecs.add_component(eid, cs.Comp.MARCH_COOLDOWN, march_cooldown)
-                ecs.add_component(eid, cs.Comp.IS_MOB, True)
                 ecs.remove_component(eid, cs.Comp.IS_SQUADRON)
 
-        ecs.run_bulk_system(tmp_sys_start_marching, cs.Comp.IS_SQUADRON)
+        ecs.run_bulk_system(inner_sys_start_marching, cs.Comp.IS_SQUADRON)
 
     crond.add(Cooldown(build_duration + 2), start_marching)
 
@@ -113,9 +110,9 @@ class Game(GameState):
         G.mb = pygame.mouse.get_pressed()
         self.emouse_pos = (0, 0)
 
-        self.max_balls = self.available_balls = C.DEFAULT_MAX_BALLS
+        self.max_balls = self.available_balls = C.BALL_NO_INITIAL
         self.fire_cooldown = Cooldown(C.DEFAULT_SHOOT_COOLDOWN)
-        self.ball_speed = C.DEFAULT_BALL_SPEED
+        self.ball_speed = C.BALL_SPEED_INITIAL
 
     def reset(self, *args, **kwargs):
         ecs.reset()
@@ -163,7 +160,7 @@ class Game(GameState):
     def update_create(self, dt):
         mk_playfield(self.playfield_grid)
 
-        self.slotted_balls = [mk_ball(self.screen_grid(i, 0).center)
+        self.slotted_balls = [mk_ball_slot(self.screen_grid(i, 0).center)
                               for i in range(self.max_balls)]
         self.available_balls = self.max_balls
 
@@ -239,56 +236,56 @@ class Game(GameState):
 
         # Then launch...
         player_prsa = ecs.comp_of_eid(Entity.PLAYER, cs.Comp.PRSA)
-        eid = mk_ball(player_prsa.pos, eid=f'ball-{self.available_balls}')
 
-        # Make sure when the entity is killed, the component is removed from nova.
-        def cleanup_nova(eid):
-            body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
-
-            print(f'removing body {body} from ball {eid}')
-            G.space.remove_rigidbody(body)
-            print('still alive')
+        delta = G.mp - player_prsa.pos
+        if glm.length(delta) == 0:
+            return
+        momentum = glm.normalize(delta) * C.BALL_SPEED_INITIAL
 
         # Also put the ball back into the pool.
         def cleanup_ballcount(eid):
-            slot_prsa = ecs.comp_of_eid(self.slotted_balls[self.available_balls], cs.Comp.PRSA)
             slot_prsa.alpha = 255
             self.available_balls += 1
+            print(f'BALL PUT BACK INTO SLOT {eid}')
 
-        delta = G.mp - player_prsa.pos
-        if glm.length(delta):
-            v = glm.normalize(delta) * C.DEFAULT_BALL_SPEED
-        else:
-            angle = random() * 30 - 15 - 90
-            v = glm.rotate(vec2(1), glm.radians(angle))
-
-        space = G.space
-        body = nova.RigidBody(type=nova.RigidBodyType.DYNAMIC,
-                              material=C.ZE_ELASTIC_MATERIAL,
-                              position=nova.Vector2(player_prsa.pos))
-        shape = nova.ShapeFactory.circle(8)
-        body.add_shape(shape)
-        body.linear_velocity = nova.Vector2(*v)
-        nova_update_collision_filter(body, group=NovaCollisionGroup.PLAYER)
-
-        space.add_rigidbody(body)
-
-        ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-        ecs.add_component(eid, cs.Comp.FOLLOWUP, {cleanup_nova, cleanup_ballcount})
+        eid = mk_ball(player_prsa.pos, momentum, eid=f'ball-{self.available_balls}')
+        add_followup(eid, cleanup_ballcount)
+        from pprint import pprint
+        pprint(ecs.eidx[eid])
 
     def collision(self, space, event, user_arg):
-        eid_a = ecs.eid_of_comp(event.body_a)
-        eid_b = ecs.eid_of_comp(event.body_b)
+        eids_a = ecs.eid_of_comp(event.body_a)
+        eids_b = ecs.eid_of_comp(event.body_b)
+        print(f'{event.body_a} <--> {event.body_b} / {eids_a} <--> {eids_b}')
 
-        print(f'{isinstance(eid_a, set)=}  {isinstance(eid_b, set)=}')
-        print(f'{eid_a=} --> {eid_b=}')
+        assert len(eids_a) == 1
+        assert len(eids_b) == 1
 
-        for eid in eid_a:
-            print(f'marking {eid}')
-            if not eid.startswith('ball-'):
-                ecs.add_component(eid, cs.Comp.IS_KILLED, True)
+        eid_a = eids_a.pop()
+        eid_b = eids_b.pop()
 
-        for eid in eid_b:
-            print(f'marking {eid}')
-            if not eid.startswith('ball-'):
-                ecs.add_component(eid, cs.Comp.IS_KILLED, True)
+        damage_a, health_a = ecs.comps_of_eid(eid_a, cs.Comp.DAMAGE, cs.Comp.HEALTH)
+        damage_b, health_b = ecs.comps_of_eid(eid_b, cs.Comp.DAMAGE, cs.Comp.HEALTH)
+
+        print(f'DAMAGE: {eid_a}: {health_a} - {damage_b} = ', end='')
+        health_a -= damage_b
+        print(f'{health_a}')
+        print(f'DAMAGE: {eid_b}: {health_b} - {damage_a} = ', end='')
+        health_b -= damage_a
+        print(f'{health_b}')
+
+        ecs.update_component(eid_a, cs.Comp.HEALTH, max(health_a, 0))
+        ecs.update_component(eid_b, cs.Comp.HEALTH, max(health_b, 0))
+
+        from pprint import pprint
+        if health_a <= 0:
+            ecs.add_component(eid_a, cs.Comp.IS_KILLED, True)
+            print(f'DEAD {eid_a}')
+            pprint(ecs.eidx[eid_a])
+            pprint(ecs.eidx[eid_b])
+
+        if health_b <= 0:
+            ecs.add_component(eid_b, cs.Comp.IS_KILLED, True)
+            print(f'DEAD {eid_b}')
+            pprint(ecs.eidx[eid_b])
+            pprint(ecs.eidx[eid_a])
