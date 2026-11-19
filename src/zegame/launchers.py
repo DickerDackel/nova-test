@@ -1,4 +1,5 @@
 from random import choice, randint, random
+from pprint import pprint
 
 import glm
 import nova
@@ -90,6 +91,7 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
 
     print(f'created ball {eid} with {body=}')
+    pprint(ecs.eidx)
 
     return eid
 

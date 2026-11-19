@@ -164,7 +164,7 @@ class Game(GameState):
         # ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
 
     def update_create(self, dt):
-        mk_playfield(self.playfield_grid)
+        # mk_playfield(self.playfield_grid)
 
         self.slotted_balls = [mk_ball_slot(self.screen_grid(i, 0).center)
                               for i in range(self.max_balls)]
