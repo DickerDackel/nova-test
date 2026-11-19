@@ -79,7 +79,7 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
     # Make sure when the entity is killed, the component is removed from nova.
     def cleanup_nova(eid):
         body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
-        ecs.remove_component(eid, cs.Comp.NOVA_BODY)
+        # FIXME ecs.remove_component(eid, cs.Comp.NOVA_BODY)
         G.space.remove_rigidbody(body)
         print(f'rigid body removed: {body}  {eid}')
 
@@ -157,6 +157,7 @@ def mk_mob(pos, sprite):
     ecs.add_component(eid, cs.Comp.FOLLOWUP, add_shake)
     ecs.add_component(eid, cs.Comp.HEALTH, C.MOB_HEALTH_INITIAL)
     ecs.add_component(eid, cs.Comp.DAMAGE, C.MOB_DAMAGE_INITIAL)
+    print(f'BODY: {ecs.oidx[id(body)]}')
 
 
 def mk_mob_impact(pos):

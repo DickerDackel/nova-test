@@ -76,8 +76,10 @@ def setup_nova(space, grid):
 
 def launch_squadron(grid, crond):
     build_duration = 1.5
-    for y in range(5):
-        for x in range(10):
+    # for y in range(5):
+    #     for x in range(10):
+    for y in range(1):
+        for x in range(1):
             pos = grid(3 + x, 2 + y, 1, 1).center
             callback = partial(mk_mob_drop, pos)
             t = build_duration * random()
@@ -139,6 +141,7 @@ class Game(GameState):
             self.emouse_pos = e.pos
 
     def update(self, dt):
+        ecs.healthcheck()
         G.keys = pygame.key.get_pressed()
         G.mp = vec2(self.app.renderer.coordinates_from_window(pygame.mouse.get_pos()))
         G.mb = pygame.mouse.get_pressed()
@@ -149,6 +152,9 @@ class Game(GameState):
 
         ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
+        from pprint import pprint
+        print('-' * 72)
+        pprint(ecs.eidx)
 
     def draw(self):
         debug_grid(self.app.renderer, self.playfield_grid)
@@ -183,6 +189,8 @@ class Game(GameState):
 
         self.crond.update()
         G.space.step(dt)
+        if flag:
+            raise SystemExit
 
         # global -------------------------------------------------------
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
@@ -254,9 +262,18 @@ class Game(GameState):
         pprint(ecs.eidx[eid])
 
     def collision(self, space, event, user_arg):
+        global flag
+
         eids_a = ecs.eid_of_comp(event.body_a)
         eids_b = ecs.eid_of_comp(event.body_b)
         print(f'{event.body_a} <--> {event.body_b} / {eids_a} <--> {eids_b}')
+        print(f'{id(event.body_a)} <--> {id(event.body_b)}')
+
+        if not eids_a or not eids_b:
+            print(f'empty result {eids_a=}  {eids_b=}')
+            from pprint import pprint
+            pprint(ecs.oidx)
+            flag = True
 
         assert len(eids_a) == 1
         assert len(eids_b) == 1
@@ -289,3 +306,5 @@ class Game(GameState):
             print(f'DEAD {eid_b}')
             pprint(ecs.eidx[eid_b])
             pprint(ecs.eidx[eid_a])
+
+flag = False
