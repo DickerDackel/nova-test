@@ -6,6 +6,8 @@ import pygame._sdl2.video as sdl2
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
+import zegame.config as C
+
 
 def add_followup(eid, followup):
     if ecs.eid_has(eid, cs.Comp.FOLLOWUP):

@@ -30,8 +30,6 @@ from zegame.utils import add_followup, play_sound, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 from zegame.states.pause import Pause
 
-cs.register()
-
 
 class Phases(StrEnum):
     CREATE = auto()
@@ -122,7 +120,7 @@ class Game(GameState):
         self.emouse_pos = (0, 0)
 
         self.max_balls = self.available_balls = C.BALL_NO_INITIAL
-        self.max_balls = 99
+        self.max_balls = 4
         self.fire_cooldown = Cooldown(C.DEFAULT_SHOOT_COOLDOWN)
         self.ball_speed = C.BALL_SPEED_INITIAL
 
@@ -204,6 +202,10 @@ class Game(GameState):
 
         self.crond.update()
         G.space.step(dt)
+
+        print('-' * 72)
+        for eid, cids in ecs.eids_by_cids(cs.Comp.IS_BALL):
+            pprint(ecs.eidx[eid])
 
         # global -------------------------------------------------------
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
@@ -290,6 +292,7 @@ class Game(GameState):
 
         def collide_player_enemy(body_a, body_b):
             player, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
+            print(f'COLLISION player enemy  {player=}  {enemy=}')
             ...  # FIXME
 
         def collide_player_enemy_bullets(body_a, body_b):
@@ -310,7 +313,7 @@ class Game(GameState):
 
         def collide_ball_enemy(body_a, body_b):
             ball, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            print(f'{body_a=} <=> {body_b=} / {ball=} <=> {enemy=}')
+            print(f'COLLISION ball enemy  {ball=}  {enemy=}')
 
             damage = ecs.comp_of_eid(ball, cs.Comp.DAMAGE)
             health = max(0, ecs.comp_of_eid(enemy, cs.Comp.HEALTH) - damage)
@@ -337,6 +340,7 @@ class Game(GameState):
 
         def collide_cardstack_loot(body_a, body_b):
             cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
+            print(f'COLLISION cards loot  {cards=}  {loot=}')
 
             play_sound(CACHE['audio']['pickup-loot'].play())
 
@@ -349,7 +353,6 @@ class Game(GameState):
         body_b = event.body_b
         cat_a = body_a.collision_filter.category
         cat_b = body_b.collision_filter.category
-        print(f'{body_a=} <=> {body_b=} / {cat_a=:032b} <=> {cat_b=:032b}')
 
         COLLISON_MAP = {
             NovaCollisionGroup.PLAYER    | NovaCollisionGroup.ENEMIES:       collide_player_enemy,
