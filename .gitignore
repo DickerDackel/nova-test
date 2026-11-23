@@ -13,6 +13,7 @@ tinyecs-compsys-base.git
 tinyecs-compsys-dynamics.git
 tinyecs-compsys-sdl2.git
 tinyecs-compsys-patternengine.git
+nova-physics-python.git
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
