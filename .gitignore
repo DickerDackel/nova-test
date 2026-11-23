@@ -1,18 +1,18 @@
 # Mine...
 3rdparty
 Session.vim
-ddframework
-lfo
-patternengine
-patternengine-demo
-pgcooldown
-rpeasings
-tinyecs
-tinyecs-compsys
-tinyecs-compsys-base
-tinyecs-compsys-dynamics
-tinyecs-compsys-sdl2
-tinyecs-compsys-patternengine
+ddframework.git
+lfo.git
+patternengine.git
+patternengine-demo.git
+pgcooldown.git
+rpeasings.git
+tinyecs.git
+tinyecs-compsys.git
+tinyecs-compsys-base.git
+tinyecs-compsys-dynamics.git
+tinyecs-compsys-sdl2.git
+tinyecs-compsys-patternengine.git
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
