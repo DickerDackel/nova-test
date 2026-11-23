@@ -4,27 +4,32 @@ from random import random
 import glm
 import nova
 import pygame
+import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from aenum import extend_enum
 from glm import vec2
+from pgcooldown import Cooldown
 
 import zegame.config as C
 
 
+extend_enum(cs.Comp, 'CATCHABLE')
 extend_enum(cs.Comp, 'DAMAGE')
 extend_enum(cs.Comp, 'HEALTH')
 extend_enum(cs.Comp, 'IS_MOB')
 extend_enum(cs.Comp, 'IS_SQUADRON')
 extend_enum(cs.Comp, 'MARCH_COOLDOWN')
-extend_enum(cs.Comp, 'SHAKE')
 extend_enum(cs.Comp, 'NOVA_BODY')
+extend_enum(cs.Comp, 'POINTS')
+extend_enum(cs.Comp, 'SHAKE')
 
 
 @dataclass
 class Shake:
     anchor: vec2
     distance: float
+    duration: Cooldown
 
 
 def sys_bulk_draw_nova_entities(entities, *, renderer):
@@ -51,6 +56,9 @@ def sys_nova_to_prsa(eid, prsa, body):
 
 
 def sys_shake(eid, shake, prsa):
+    if shake.duration.cold():
+        ecs.remove_component(eid, cs.Comp.SHAKE)
+
     angle = glm.two_pi() * random()
     offset = glm.rotate(vec2(shake.distance), angle)
     prsa.pos = vec2(shake.anchor) + offset

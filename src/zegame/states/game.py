@@ -1,6 +1,7 @@
 from enum import StrEnum, auto
 from functools import partial
-from random import choice, random
+from pprint import pprint
+from random import choice, randint, random
 
 import glm
 import nova
@@ -10,7 +11,7 @@ import pygame._sdl2 as sdl2
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
-from ddframework.app import GameState, StateExit
+from ddframework.app import GameState, StateExit, StackPermissions
 from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
@@ -21,9 +22,12 @@ import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.launchers import mk_ball, mk_ball_slot, mk_crosshair, mk_mob_drop, mk_player, mk_playfield
+from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
+                              mk_crosshair, mk_loot_drop, mk_mob_drop,
+                              mk_player, mk_playfield, mk_shaker)
 from zegame.utils import add_followup, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
+from zegame.states.pause import Pause
 
 cs.register()
 
@@ -52,6 +56,10 @@ def setup_nova(space, grid):
         body.add_shape(shape)
 
         nova_update_collision_filter(body, group=NovaCollisionGroup.OBSTACLES)
+        nova_update_collision_filter(body, category=NovaCollisionGroup.OBSTACLES,
+                                     mask=(NovaCollisionGroup.BALLS
+                                           | NovaCollisionGroup.OBSTACLES
+                                           | NovaCollisionGroup.PLAYER))
 
         space.add_rigidbody(body)
 
@@ -78,8 +86,8 @@ def launch_squadron(grid, crond):
     build_duration = 1.5
     # for y in range(5):
     #     for x in range(10):
-    for y in range(1):
-        for x in range(1):
+    for y in range(C.SQUADRON_ROWS):
+        for x in range(C.SQUARDON_COLUMNS):
             pos = grid(3 + x, 2 + y, 1, 1).center
             callback = partial(mk_mob_drop, pos)
             t = build_duration * random()
@@ -113,6 +121,7 @@ class Game(GameState):
         self.emouse_pos = (0, 0)
 
         self.max_balls = self.available_balls = C.BALL_NO_INITIAL
+        self.max_balls = 99
         self.fire_cooldown = Cooldown(C.DEFAULT_SHOOT_COOLDOWN)
         self.ball_speed = C.BALL_SPEED_INITIAL
 
@@ -127,6 +136,7 @@ class Game(GameState):
 
         mk_player(self.playfield_grid)
         mk_crosshair(G.mp)
+        mk_cardstack(self.screen_grid(30, 18).center)
 
     def restart(self, from_state, result):
         ...
@@ -137,6 +147,10 @@ class Game(GameState):
         elif e.type == pygame.KEYDOWN:
             if e.key == pygame.K_ESCAPE:
                 raise StateExit(0)
+            elif e.key == pygame.K_p:
+                self.app.push(Pause(self.app), StackPermissions.DRAW)
+            elif e.key == pygame.K_RETURN:
+                launch_squadron(self.playfield_grid, self.crond)
         elif e.type == pygame.MOUSEMOTION:
             self.emouse_pos = e.pos
 
@@ -152,9 +166,6 @@ class Game(GameState):
 
         ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
-        from pprint import pprint
-        print('-' * 72)
-        pprint(ecs.eidx)
 
     def draw(self):
         debug_grid(self.app.renderer, self.playfield_grid)
@@ -189,8 +200,6 @@ class Game(GameState):
 
         self.crond.update()
         G.space.step(dt)
-        if flag:
-            raise SystemExit
 
         # global -------------------------------------------------------
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
@@ -258,53 +267,91 @@ class Game(GameState):
 
         eid = mk_ball(player_prsa.pos, momentum, eid=f'ball-{self.available_balls}')
         add_followup(eid, cleanup_ballcount)
-        from pprint import pprint
-        pprint(ecs.eidx[eid])
 
     def collision(self, space, event, user_arg):
-        global flag
+        def primary_left_or_right(body_a, body_b, wanted):
+            ba = body_a.collision_filter
+            bb = body_b.collision_filter
+            try:
+                if ba == wanted:
+                    return (ecs.eid_of_comp(body_a)[0], ecs.eid_of_comp(body_b)[0])
+                else:
+                    return (ecs.eid_of_comp(body_b)[0], ecs.eid_of_comp(body_a)[0])
+            except IndexError:
+                print('EIDX ' * 20)
+                pprint(ecs.eidx)
+                print('CIDX ' * 20)
+                pprint(ecs.cidx)
+                print('OIDX ' * 20)
+                pprint(ecs.oidx)
 
-        eids_a = ecs.eid_of_comp(event.body_a)
-        eids_b = ecs.eid_of_comp(event.body_b)
-        print(f'{event.body_a} <--> {event.body_b} / {eids_a} <--> {eids_b}')
-        print(f'{id(event.body_a)} <--> {id(event.body_b)}')
+        def collide_player_enemy(body_a, body_b):
+            player, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
+            ...  # FIXME
 
-        if not eids_a or not eids_b:
-            print(f'empty result {eids_a=}  {eids_b=}')
-            from pprint import pprint
-            pprint(ecs.oidx)
-            flag = True
+        def collide_player_enemy_bullets(body_a, body_b):
+            player, bullet = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
+            CACHE['audio']['player-hit'].play()
 
-        assert len(eids_a) == 1
-        assert len(eids_b) == 1
+            damage = ecs.comp_of_eid(bullet, cs.Comp.DAMAGE)
+            health = max(0, ecs.comp_of_eid(player, cs.Comp.HEALTH) - damage)
+            ecs.update_component(player, cs.Comp.HEALTH, health)
 
-        eid_a = eids_a.pop()
-        eid_b = eids_b.pop()
+        def collide_player_upgrade(body_a, body_b):
+            player, upgrade = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
+            CACHE['audio']['pickup-upgrade'].play()
 
-        damage_a, health_a = ecs.comps_of_eid(eid_a, cs.Comp.DAMAGE, cs.Comp.HEALTH)
-        damage_b, health_b = ecs.comps_of_eid(eid_b, cs.Comp.DAMAGE, cs.Comp.HEALTH)
+            ...  # FIXME
 
-        print(f'DAMAGE: {eid_a}: {health_a} - {damage_b} = ', end='')
-        health_a -= damage_b
-        print(f'{health_a}')
-        print(f'DAMAGE: {eid_b}: {health_b} - {damage_a} = ', end='')
-        health_b -= damage_a
-        print(f'{health_b}')
+        def collide_ball_enemy(body_a, body_b):
+            ball, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
+            print(f'{body_a=} <=> {body_b=} / {ball=} <=> {enemy=}')
 
-        ecs.update_component(eid_a, cs.Comp.HEALTH, max(health_a, 0))
-        ecs.update_component(eid_b, cs.Comp.HEALTH, max(health_b, 0))
+            damage = ecs.comp_of_eid(ball, cs.Comp.DAMAGE)
+            health = max(0, ecs.comp_of_eid(enemy, cs.Comp.HEALTH) - damage)
+            ecs.update_component(enemy, cs.Comp.HEALTH, health)
 
-        from pprint import pprint
-        if health_a <= 0:
-            ecs.add_component(eid_a, cs.Comp.IS_KILLED, True)
-            print(f'DEAD {eid_a}')
-            pprint(ecs.eidx[eid_a])
-            pprint(ecs.eidx[eid_b])
+            print(health)
+            if health > 0:
+                sound = choice(('cry-of-pain', 'wilhelm-scream'))
+                CACHE['audio'][sound].play()
+                mk_shaker(enemy)
+            else:
+                CACHE['audio']['explosion'].play()
+                ecs.add_component(enemy, cs.Comp.IS_KILLED, True)
+                prsa = ecs.comp_of_eid(enemy, cs.Comp.PRSA)
+                if random() < C.MOB_LOOT_DROP_CHANCE:
+                    mk_loot_drop(prsa.pos, Entity.CARDSTACK, randint(7, 12))
 
-        if health_b <= 0:
-            ecs.add_component(eid_b, cs.Comp.IS_KILLED, True)
-            print(f'DEAD {eid_b}')
-            pprint(ecs.eidx[eid_b])
-            pprint(ecs.eidx[eid_a])
+        def collide_ball_obstacle(body_a, body_b):
+            CACHE['audio']['ball-wall'].play()
 
-flag = False
+            cat_a = body_a.collision_filter.category
+            ball = ecs.eid_of_comp(body_a if cat_a == NovaCollisionGroup.BALLS else body_b)[0]
+            ecs.add_component(ball, cs.Comp.CATCHABLE, True)
+
+        def collide_cardstack_loot(body_a, body_b):
+            cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
+
+            CACHE['audio']['pickup-loot'].play()
+
+            points = ecs.comp_of_eid(loot, cs.Comp.POINTS)
+            self.score += points
+
+            ecs.add_component(loot, cs.Comp.IS_KILLED, True)
+
+        body_a = event.body_a
+        body_b = event.body_b
+        cat_a = body_a.collision_filter.category
+        cat_b = body_b.collision_filter.category
+        print(f'{body_a=} <=> {body_b=} / {cat_a=:032b} <=> {cat_b=:032b}')
+
+        COLLISON_MAP = {
+            NovaCollisionGroup.PLAYER    | NovaCollisionGroup.ENEMIES:       collide_player_enemy,
+            NovaCollisionGroup.PLAYER    | NovaCollisionGroup.ENEMY_BULLETS: collide_player_enemy_bullets,
+            NovaCollisionGroup.PLAYER    | NovaCollisionGroup.UPGRADES:      collide_player_upgrade,
+            NovaCollisionGroup.BALLS     | NovaCollisionGroup.ENEMIES:       collide_ball_enemy,
+            NovaCollisionGroup.BALLS     | NovaCollisionGroup.OBSTACLES:     collide_ball_obstacle,
+            NovaCollisionGroup.CARDSTACK | NovaCollisionGroup.LOOT:          collide_cardstack_loot,
+        }
+        COLLISON_MAP[cat_a | cat_b](body_a, body_b)

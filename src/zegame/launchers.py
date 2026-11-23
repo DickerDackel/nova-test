@@ -3,12 +3,12 @@ from pprint import pprint
 
 import glm
 import nova
+import patternengine as pe
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from aenum import extend_enum
 from ddframework.cache import cache as CACHE
-from ddframework.dynamicsprite import PRSA
 from glm import vec2
 from pgcooldown import Cooldown, LerpThing, LTRepeat
 from rpeasings import easings
@@ -16,7 +16,7 @@ from rpeasings import easings
 import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
-from zegame.utils import nova_update_collision_filter
+from zegame.utils import nova_update_collision_filter, random_vector
 
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
@@ -74,7 +74,9 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
     shape = nova.ShapeFactory.circle(8)
     body.add_shape(shape)
     body.linear_velocity = nova.Vector2(*momentum)
-    nova_update_collision_filter(body, group=NovaCollisionGroup.PLAYER)
+    nova_update_collision_filter(body, category=NovaCollisionGroup.BALLS,
+                                 mask=(NovaCollisionGroup.ENEMIES
+                                       | NovaCollisionGroup.OBSTACLES))
     space.add_rigidbody(body)
 
     # Make sure when the entity is killed, the component is removed from nova.
@@ -84,20 +86,63 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
         G.space.remove_rigidbody(body)
         print(f'rigid body removed: {body}  {eid}')
 
+    lifetime = Cooldown(5)
+
     eid = mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, eid=eid, layer=SpriteLayer.BULLETS, scale=0.5)
     ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
     ecs.add_component(eid, cs.Comp.HEALTH, C.BALL_HEALTH_INITIAL)
     ecs.add_component(eid, cs.Comp.DAMAGE, C.BALL_DAMAGE_INITIAL)
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
+    ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
 
     print(f'created ball {eid} with {body=}')
-    pprint(ecs.eidx)
 
     return eid
 
 
 def mk_ball_slot(pos):
     return mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, layer=SpriteLayer.HUD, scale=0.5)
+
+
+def mk_cardstack(pos):
+    offset = vec2(5, 2)
+    pos = vec2(pos)
+    card = '20-19'
+
+    for i in range(3, 0, -1):
+        mk_base_sprite('tileset_legacy', card, pos + i * offset, layer=SpriteLayer.HUD, scale=2)
+
+    mk_base_sprite('tileset_legacy', card, pos, eid=Entity.CARDSTACK, layer=SpriteLayer.HUD, scale=2)
+
+import patternengine.rings
+
+def mk_loot_drop(pos, target, amount):
+    # ring = pe.Disk(8)
+    ring = pe.Ring(1, 8, 90, 60, True)
+    heartbeat = pe.Heartbeat(0.1)
+    bullet_source = pe.BulletSource(randint(3, 5), ring, heartbeat, max_emits=amount)
+
+    def factory(pos, momentum):
+        card = choice(C.CARDS)
+        momentum *= 50 + random() * 100
+        # momentum *= 10
+        lerp_angle = LerpThing(0, 360, 0.75, repeat=LTRepeat.LOOP)
+        lerp_scale = LerpThing(0.1, 1, 1.75, repeat=LTRepeat.OFF)
+
+        propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=180, splash_radius=16)
+
+        eid = mk_base_sprite('tileset_legacy', card, pos, scale=2)
+        ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
+        ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
+        ecs.add_component(eid, cs.Comp.LERP_ANGLE, lerp_angle)
+        ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, propnav)
+
+    prsa = cs.PRSA(pos=pos)
+    emitter = cs.Emitter(bullet_source, factory)
+
+    eid = ecs.create_entity()
+    ecs.add_component(eid, cs.Comp.PRSA, prsa)
+    ecs.add_component(eid, cs.Comp.EMITTER, emitter)
 
 
 def mk_crosshair(pos) -> ecs.EntityID:
@@ -119,7 +164,7 @@ def mk_explosion(pos):
 
 # sprite is recycled from previous entity
 def mk_mob(pos, sprite):
-    prsa = PRSA(pos=vec2(pos))
+    prsa = cs.PRSA(pos=vec2(pos))
 
     space = G.space
     body = nova.RigidBody(type=nova.RigidBodyType.STATIC,
@@ -128,18 +173,11 @@ def mk_mob(pos, sprite):
     shape = nova.ShapeFactory.circle(8)
     body.add_shape(shape)
     body.collision_filter.group = NovaCollisionGroup.ENEMIES
+    nova_update_collision_filter(body, category=NovaCollisionGroup.ENEMIES,
+                                 mask=(NovaCollisionGroup.BALLS
+                                       | NovaCollisionGroup.PLAYER
+                                       | NovaCollisionGroup.OBSTACLES))
     space.add_rigidbody(body)
-
-    def add_shake(eid):
-        ecs.remove_component(eid, cs.Comp.IS_KILLED)
-
-        prsa = ecs.comp_of_eid(eid, cs.Comp.PRSA)
-        shake = zcs.Shake(anchor=prsa.pos, distance=0.75)
-        lifetime = Cooldown(0.5)
-
-        ecs.add_component(eid, cs.Comp.SHAKE, shake)
-        ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
-        ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
 
     def cleanup_nova(eid):
         prsa, body = ecs.comps_of_eid(eid, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
@@ -156,9 +194,9 @@ def mk_mob(pos, sprite):
     ecs.add_component(eid, cs.Comp.IS_SQUADRON, True)
     ecs.add_component(eid, cs.Comp.IS_MOB, True)
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
-    ecs.add_component(eid, cs.Comp.FOLLOWUP, add_shake)
     ecs.add_component(eid, cs.Comp.HEALTH, C.MOB_HEALTH_INITIAL)
     ecs.add_component(eid, cs.Comp.DAMAGE, C.MOB_DAMAGE_INITIAL)
+    ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
     print(f'BODY: {ecs.oidx[id(body)]}')
 
 
@@ -174,6 +212,7 @@ def mk_mob_impact(pos):
 def mk_mob_drop(pos, mob_id=None):
     DROP_DURATION = 0.5
 
+    CACHE['audio']['mob-drop'].play()
     lerp_scale = LerpThing(5, 1, DROP_DURATION, repeat=LTRepeat.OFF)
     lifetime = Cooldown(DROP_DURATION)
 
@@ -219,3 +258,9 @@ def mk_playfield(grid):
     for y in range(1, C.ROWS - 1):
         for x in range(1, C.COLUMNS - 1):
             mk_base_sprite('tileset_legacy', '16-0', grid(x, y).center, layer=SpriteLayer.GROUND)
+
+def mk_shaker(eid):
+    prsa = ecs.comp_of_eid(eid, cs.Comp.PRSA)
+    shake = zcs.Shake(anchor=prsa.pos, distance=0.75, duration=Cooldown(0.5))
+
+    ecs.add_component(eid, cs.Comp.SHAKE, shake)

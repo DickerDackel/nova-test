@@ -68,6 +68,10 @@ def main():
     CACHE['atlas'][name] = t_rects
     CACHE['texture'][name] = texture
 
+    for fname in C.ASSETS.glob('*.wav'):
+        print(fname)
+        CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)
+
     # Setup states and kick off ----------------------------------------
     if opts.lab:
         lab = import_module(f'zegame.states.labs.{opts.lab}')

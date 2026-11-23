@@ -9,6 +9,7 @@ Vector: TypeAlias = (pygame.Vector2 | glm.vec2 | Sequence[float])
 
 class Entity(StrEnum):
     PLAYER = auto()
+    CARDSTACK = auto()
     CROSSHAIR = auto()
 
 
@@ -29,6 +30,12 @@ class SpriteLayer(IntEnum):
 
 
 class NovaCollisionGroup(IntEnum):
-    PLAYER = auto()
-    ENEMIES = auto()
-    OBSTACLES = auto()
+    OBSTACLES     = 0b00000000_00000001
+    CARDSTACK     = 0b00000000_00000010
+    PLAYER        = 0b00000000_00000100
+    BALLS         = 0b00000000_00001000
+    ENEMIES       = 0b00000000_00010000
+    ENEMY_BULLETS = 0b00000000_00100000
+    LOOT          = 0b00000000_01000000
+    UPGRADES      = 0b00000000_10000000
+                    
