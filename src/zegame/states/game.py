@@ -123,6 +123,7 @@ class Game(GameState):
         self.max_balls = 4
         self.fire_cooldown = Cooldown(C.DEFAULT_SHOOT_COOLDOWN)
         self.ball_speed = C.BALL_SPEED_INITIAL
+        self.balls_fired = 0
 
     def reset(self, *args, **kwargs):
         ecs.reset()
@@ -172,7 +173,7 @@ class Game(GameState):
 
         debug_grid(self.app.renderer, self.playfield_grid)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
-        self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
+        self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 
         # ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
 
@@ -216,6 +217,7 @@ class Game(GameState):
         ecs.run_system(cs.sys_emitter, cs.Comp.EMITTER, cs.Comp.PRSA)
 
         # Dynamics and mutators ----------------------------------------
+        ecs.run_system(zcs.sys_catch_ball, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.IS_BALL, player=Entity.PLAYER)
         ecs.run_system(zcs.sys_nova_to_prsa, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
         ecs.run_system(cs.sys_lerp_alpha, cs.Comp.LERP_ALPHA, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_angle, cs.Comp.LERP_ANGLE, cs.Comp.PRSA)
@@ -270,7 +272,8 @@ class Game(GameState):
             slot_prsa.alpha = 255
             self.available_balls += 1
 
-        eid = mk_ball(player_prsa.pos, momentum, eid=f'ball-{self.available_balls}')
+        self.balls_fired += 1
+        eid = mk_ball(player_prsa.pos, momentum, eid=f'ball-{self.balls_fired}')
         add_followup(eid, cleanup_ballcount)
 
     def collision(self, space, event, user_arg):
