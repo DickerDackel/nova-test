@@ -13,6 +13,8 @@ FPS = 60
 
 ASSETS = files('zegame.assets')
 
+PLAY_AUDIO = True
+
 ROWS, COLUMNS = 22, 16
 TILESIZE = 16
 

@@ -44,6 +44,12 @@ def nova_update_collision_filter(body, enabled=None, group=None, category=None, 
     body.collision_filter = cf
 
 
+def play_sound(sound: pygame.mixer.Sound, *args, **kwargs) -> int:
+    if not C.PLAY_AUDIO: return None
+
+    return sound.play(*args, **kwargs)
+
+
 def random_vector(min_speed, max_speed):
     angle = glm.radians(random() * 360)
     length = min_speed + random() * (max_speed - min_speed)

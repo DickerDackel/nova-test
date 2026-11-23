@@ -12,6 +12,7 @@ import tinyecs.compsys as cs
 from ddframework.app import App
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
+from ddframework import soundpool  # sufficient to import, will set up channels
 
 import zegame.config as C
 import zegame.globals as G
@@ -71,6 +72,7 @@ def main():
     for fname in C.ASSETS.glob('*.wav'):
         print(fname)
         CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)
+        CACHE['audio'][fname.stem].set_volume(0.1)
 
     # Setup states and kick off ----------------------------------------
     if opts.lab:

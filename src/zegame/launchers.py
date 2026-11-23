@@ -16,7 +16,8 @@ from rpeasings import easings
 import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
-from zegame.utils import nova_update_collision_filter, random_vector
+
+from zegame.utils import nova_update_collision_filter, play_sound, random_vector
 
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
@@ -207,7 +208,7 @@ def mk_mob_impact(pos):
 def mk_mob_drop(pos, mob_id=None):
     DROP_DURATION = 0.5
 
-    CACHE['audio']['mob-drop'].play()
+    play_sound(CACHE['audio']['mob-drop'])
     lerp_scale = LerpThing(5, 1, DROP_DURATION, repeat=LTRepeat.OFF)
     lifetime = Cooldown(DROP_DURATION)
 

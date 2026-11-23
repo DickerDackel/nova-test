@@ -13,6 +13,7 @@ import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit, StackPermissions
 from ddframework.gridlayout import GridLayout, debug_grid
+from ddframework.soundpool import soundpool
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
 from glm import vec2
@@ -25,7 +26,7 @@ import zegame.globals as G
 from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
                               mk_crosshair, mk_loot_drop, mk_mob_drop,
                               mk_player, mk_playfield, mk_shaker)
-from zegame.utils import add_followup, nova_update_collision_filter
+from zegame.utils import add_followup, play_sound, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 from zegame.states.pause import Pause
 
@@ -139,7 +140,7 @@ class Game(GameState):
         mk_cardstack(self.screen_grid(30, 18).center)
 
     def restart(self, from_state, result):
-        ...
+        soundpool.unpause_all_sounds()
 
     def dispatch_event(self, e):
         if e.type == pygame.QUIT:
@@ -148,6 +149,7 @@ class Game(GameState):
             if e.key == pygame.K_ESCAPE:
                 raise StateExit(0)
             elif e.key == pygame.K_p:
+                soundpool.pause_all_sounds()
                 self.app.push(Pause(self.app), StackPermissions.DRAW)
             elif e.key == pygame.K_RETURN:
                 launch_squadron(self.playfield_grid, self.crond)
@@ -168,6 +170,8 @@ class Game(GameState):
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
 
     def draw(self):
+        # print(soundpool)
+
         debug_grid(self.app.renderer, self.playfield_grid)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
@@ -290,7 +294,8 @@ class Game(GameState):
 
         def collide_player_enemy_bullets(body_a, body_b):
             player, bullet = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            CACHE['audio']['player-hit'].play()
+            print(f'COLLISION player enemy-bullet  {player=}  {bullet=}')
+            play_sound(CACHE['audio']['player-hit'])
 
             damage = ecs.comp_of_eid(bullet, cs.Comp.DAMAGE)
             health = max(0, ecs.comp_of_eid(player, cs.Comp.HEALTH) - damage)
@@ -298,7 +303,8 @@ class Game(GameState):
 
         def collide_player_upgrade(body_a, body_b):
             player, upgrade = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            CACHE['audio']['pickup-upgrade'].play()
+            print(f'COLLISION player upgrade  {player=}  {upgrade=}')
+            play_sound(CACHE['audio']['pickup-upgrade'])
 
             ...  # FIXME
 
@@ -312,17 +318,18 @@ class Game(GameState):
 
             if health > 0:
                 sound = choice(('cry-of-pain', 'wilhelm-scream'))
-                CACHE['audio'][sound].play()
+                play_sound(CACHE['audio'][sound])
                 mk_shaker(enemy)
             else:
-                CACHE['audio']['explosion'].play()
+                play_sound(CACHE['audio']['explosion'])
                 ecs.add_component(enemy, cs.Comp.IS_KILLED, True)
                 prsa = ecs.comp_of_eid(enemy, cs.Comp.PRSA)
                 if random() < C.MOB_LOOT_DROP_CHANCE:
                     mk_loot_drop(prsa.pos, Entity.CARDSTACK, randint(7, 12))
 
         def collide_ball_obstacle(body_a, body_b):
-            CACHE['audio']['ball-wall'].play()
+            play_sound(CACHE['audio']['ball-wall'])
+            print('COLLISION ball obstacle')
 
             cat_a = body_a.collision_filter.category
             ball = ecs.eid_of_comp(body_a if cat_a == NovaCollisionGroup.BALLS else body_b)[0]
@@ -331,7 +338,7 @@ class Game(GameState):
         def collide_cardstack_loot(body_a, body_b):
             cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
 
-            CACHE['audio']['pickup-loot'].play()
+            play_sound(CACHE['audio']['pickup-loot'].play())
 
             points = ecs.comp_of_eid(loot, cs.Comp.POINTS)
             self.score += points
