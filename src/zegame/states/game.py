@@ -263,7 +263,6 @@ class Game(GameState):
         def cleanup_ballcount(eid):
             slot_prsa.alpha = 255
             self.available_balls += 1
-            print(f'BALL PUT BACK INTO SLOT {eid}')
 
         eid = mk_ball(player_prsa.pos, momentum, eid=f'ball-{self.available_balls}')
         add_followup(eid, cleanup_ballcount)
@@ -311,7 +310,6 @@ class Game(GameState):
             health = max(0, ecs.comp_of_eid(enemy, cs.Comp.HEALTH) - damage)
             ecs.update_component(enemy, cs.Comp.HEALTH, health)
 
-            print(health)
             if health > 0:
                 sound = choice(('cry-of-pain', 'wilhelm-scream'))
                 CACHE['audio'][sound].play()
