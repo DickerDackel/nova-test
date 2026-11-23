@@ -89,6 +89,7 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
     lifetime = Cooldown(5)
 
     eid = mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, eid=eid, layer=SpriteLayer.BULLETS, scale=0.5)
+    ecs.add_component(eid, cs.Comp.IS_BALL, True)
     ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
     ecs.add_component(eid, cs.Comp.HEALTH, C.BALL_HEALTH_INITIAL)
     ecs.add_component(eid, cs.Comp.DAMAGE, C.BALL_DAMAGE_INITIAL)
