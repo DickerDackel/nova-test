@@ -13,6 +13,7 @@ from glm import vec2
 from pgcooldown import Cooldown
 
 import zegame.config as C
+import zegame.globals as G
 
 
 extend_enum(cs.Comp, 'CATCHABLE')
@@ -56,6 +57,9 @@ def sys_catch_ball(eid, prsa, body, is_ball, *, player):
         print('Wanting to catch ball {eid}')
         track = cs.TrackPropNav(player, allowed_angle=720, splash_radius=16)
         ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
+
+        G.space.remove_rigidbody(body)
+        ecs.remove_component(eid, cs.Comp.NOVA_BODY)
 
 
 def sys_march(eid, prsa, body, march_cooldown):
