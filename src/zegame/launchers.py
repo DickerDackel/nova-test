@@ -93,6 +93,7 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
     ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
     ecs.add_component(eid, cs.Comp.HEALTH, C.BALL_HEALTH_INITIAL)
     ecs.add_component(eid, cs.Comp.DAMAGE, C.BALL_DAMAGE_INITIAL)
+    ecs.add_component(eid, cs.Comp.PRSA_FROM_NOVA, True)
     ecs.add_component(eid, cs.Comp.NOVA_BODY, body)
     ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
 
@@ -123,12 +124,12 @@ def mk_loot_drop(pos, target, amount):
 
     def factory(pos, momentum):
         card = choice(C.CARDS)
-        momentum *= 50 + random() * 100
+        momentum *= 150 + random() * 200
         # momentum *= 10
         lerp_angle = LerpThing(0, 360, 0.75, repeat=LTRepeat.LOOP)
         lerp_scale = LerpThing(0.1, 1, 1.75, repeat=LTRepeat.OFF)
 
-        propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=180, splash_radius=16)
+        propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=270, splash_radius=16)
 
         eid = mk_base_sprite('tileset_legacy', card, pos, scale=2)
         ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)

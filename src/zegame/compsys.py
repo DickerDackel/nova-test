@@ -33,16 +33,8 @@ class Shake:
     duration: Cooldown
 
 
-def sys_bulk_draw_nova_entities(entities, *, renderer):
-    bkp_draw_color = renderer.draw_color
-    renderer.draw_color = 'yellow'
-    r = pygame.Rect(0, 0, 16, 16)
 
-    for eid, body in entities:
-        pos = vec2(*body.position)
-        renderer.draw_rect(r.move_to(center=pos))
 
-    renderer.draw_color = bkp_draw_color
 
 
 def sys_march(eid, prsa, body, march_cooldown):

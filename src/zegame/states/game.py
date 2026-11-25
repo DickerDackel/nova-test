@@ -175,10 +175,8 @@ class Game(GameState):
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 
-        # ecs.run_bulk_system(zcs.sys_bulk_draw_nova_entities, cs.Comp.NOVA_BODY, renderer=self.app.renderer)
-
     def update_create(self, dt):
-        # mk_playfield(self.playfield_grid)
+        mk_playfield(self.playfield_grid)
 
         self.slotted_balls = [mk_ball_slot(self.screen_grid(i, 0).center)
                               for i in range(self.max_balls)]
@@ -203,10 +201,6 @@ class Game(GameState):
 
         self.crond.update()
         G.space.step(dt)
-
-        print('-' * 72)
-        for eid, cids in ecs.eids_by_cids(cs.Comp.IS_BALL):
-            pprint(ecs.eidx[eid])
 
         # global -------------------------------------------------------
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
