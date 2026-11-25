@@ -281,6 +281,7 @@ class Game(GameState):
                 else:
                     return (ecs.eid_of_comp(body_b)[0], ecs.eid_of_comp(body_a)[0])
             except IndexError:
+                print(f'LEFT_OR_RIGHT {body_a=}  {body_b=}  {wanted=}')
                 print('EIDX ' * 20)
                 pprint(ecs.eidx)
                 print('CIDX ' * 20)
