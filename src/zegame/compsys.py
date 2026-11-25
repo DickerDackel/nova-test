@@ -44,8 +44,28 @@ def sys_march(eid, prsa, body, march_cooldown):
         body.position = nova.Vector2(*prsa.pos)
 
 
-def sys_nova_to_prsa(eid, prsa, body):
+def sys_prsa_from_nova(eid, prsa, body, prsa_from_nova):
+    """Overwrite the PRSA with the position from the nova body.
+
+    :param prsa: The PRSA transform object of the entity
+    :param body: The nova body of the entity
+    :param prsa_from_body: A flag component to aim this system
+
+    """
     prsa.pos = vec2(*body.position)
+
+
+def sys_prsa_and_momentum_to_nova(eid, prsa, momentum, body, prsa_to_nova):
+    """Overwrite nova body and momentum from prsa and momentum.
+
+    :param prsa: The PRSA transform object of the entity
+    :param momentum: The momentum of the entity
+    :param body: The nova body of the entity
+    :param prsa_to_body: A flag component to aim this system
+
+    """
+    body.position = nova.Vector2(*prsa.pos)
+    body.linear_velocity = nova.Vector2(*momentum)
 
 
 def sys_shake(eid, shake, prsa):

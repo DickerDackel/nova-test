@@ -212,7 +212,8 @@ class Game(GameState):
 
         # Dynamics and mutators ----------------------------------------
         ecs.run_system(zcs.sys_catch_ball, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.IS_BALL, player=Entity.PLAYER)
-        ecs.run_system(zcs.sys_nova_to_prsa, cs.Comp.PRSA, cs.Comp.NOVA_BODY)
+        ecs.run_system(zcs.sys_prsa_from_nova, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.PRSA_FROM_NOVA)
+        ecs.run_system(zcs.sys_prsa_and_momentum_to_nova, cs.Comp.PRSA, cs.Comp.MOMENTUM, cs.Comp.NOVA_BODY, cs.Comp.PRSA_TO_NOVA)
         ecs.run_system(cs.sys_lerp_alpha, cs.Comp.LERP_ALPHA, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_angle, cs.Comp.LERP_ANGLE, cs.Comp.PRSA)
         ecs.run_system(cs.sys_lerp_momentum, cs.Comp.LERP_MOMENTUM, cs.Comp.PRSA)
