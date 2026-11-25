@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pprint import pprint
 from random import random
 
 import glm
@@ -22,6 +23,8 @@ extend_enum(cs.Comp, 'IS_MOB')
 extend_enum(cs.Comp, 'IS_SQUADRON')
 extend_enum(cs.Comp, 'MARCH_COOLDOWN')
 extend_enum(cs.Comp, 'NOVA_BODY')
+extend_enum(cs.Comp, 'PRSA_FROM_NOVA')
+extend_enum(cs.Comp, 'PRSA_TO_NOVA')
 extend_enum(cs.Comp, 'POINTS')
 extend_enum(cs.Comp, 'SHAKE')
 
@@ -33,6 +36,7 @@ class Shake:
     duration: Cooldown
 
 
+def sys_catch_ball(eid, prsa, body, is_ball, *, player):
     """Add a target_propnav comp to a ball when it's close to the player.
 
     :param prsa: The PRSA transform object of the entity
@@ -41,6 +45,17 @@ class Shake:
     :param player: The eid of the player to propnav towards
 
     """
+
+    if ecs.eid_has(eid, cs.Comp.TRACK_PROPNAV): return
+
+    pprsa = ecs.comp_of_eid(player, cs.Comp.PRSA)
+    delta = prsa.pos - pprsa.pos
+    momentum = vec2(*body.linear_velocity)
+
+    if glm.dot(delta, momentum) > 0 and glm.length(delta) < C.PLAYER_CATCH_RADIUS:
+        print('Wanting to catch ball {eid}')
+        track = cs.TrackPropNav(player, allowed_angle=720, splash_radius=16)
+        ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
 
 
 def sys_march(eid, prsa, body, march_cooldown):
@@ -98,18 +113,3 @@ def sys_shake(eid, shake, prsa):
     angle = glm.two_pi() * random()
     offset = glm.rotate(vec2(shake.distance), angle)
     prsa.pos = vec2(shake.anchor) + offset
-
-
-def sys_catch_ball(eid, prsa, body, is_ball, *, player):
-    print('=' * 72)
-    print('Catching...')
-    if ecs.eid_has(eid, cs.Comp.TRACK_PROPNAV): return
-
-    pprsa = ecs.comp_of_eid(player, cs.Comp.PRSA)
-    delta = prsa.pos - pprsa.pos
-    momentum = vec2(*body.linear_velocity)
-    print(f'{delta=}  {momentum=}')
-
-    if glm.dot(delta, momentum) > 0 and glm.length(delta) < C.PLAYER_CATCH_RADIUS:
-        track = cs.TrackPropNav(player, allowed_angle=720, splash_radius=16)
-        ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
