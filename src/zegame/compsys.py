@@ -33,11 +33,24 @@ class Shake:
     duration: Cooldown
 
 
+    """Add a target_propnav comp to a ball when it's close to the player.
 
+    :param prsa: The PRSA transform object of the entity
+    :param body: The nova body of the entity
+    :param is_ball: A flag component to aim this system
+    :param player: The eid of the player to propnav towards
 
+    """
 
 
 def sys_march(eid, prsa, body, march_cooldown):
+    """Make all the mobs take a step.
+
+    :param prsa: The PRSA transform object of the entity
+    :param body: The nova body of the entity
+    :param march_cooldown: Timeout between steps
+
+    """
     if march_cooldown.cold():
         march_cooldown.reset()
         prsa.pos += (0, C.MOB_MARCH_STEP)
@@ -69,6 +82,16 @@ def sys_prsa_and_momentum_to_nova(eid, prsa, momentum, body, prsa_to_nova):
 
 
 def sys_shake(eid, shake, prsa):
+    """Add a shake effect to an entity.
+
+    :param prsa: The PRSA transform object of the entity
+    :param shake: A :class:`Shake` config object
+
+    The shake does not actually impact the position of the entity.  Instead
+    the PRSA contains an offset field which is used by the draw systems.  This
+    makes sure, that adding shake to an object will not bring it of course.
+    """
+
     if shake.duration.cold():
         ecs.remove_component(eid, cs.Comp.SHAKE)
 
