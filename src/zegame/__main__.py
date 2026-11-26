@@ -8,11 +8,11 @@ from os import environ
 import nova
 import pygame
 import tinyecs.compsys as cs
+from ddframework import soundpool  # sufficient to import, will set up channels
 
 from ddframework.app import App
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
-from ddframework import soundpool  # sufficient to import, will set up channels
 
 import zegame.config as C
 import zegame.globals as G
@@ -32,6 +32,7 @@ def main():
     cmdline.add_argument('-L', '--list-labs', action='store_true', help='List of available states')
     cmdline.add_argument('-l', '--lab', type=str, help='Launch directly into a lab state')
     cmdline.add_argument('-s', '--state', type=str, help='Launch directly into the given state')
+    cmdline.add_argument('-m', '--mute', action='store_true', help='Disable audio output')
     opts = cmdline.parse_args(sys.argv[1:])
 
     if opts.list_labs:
@@ -39,6 +40,8 @@ def main():
                          for mod in sorted(files('zegame.states.labs').iterdir())
                          if mod.stem not in {'__init__', '__pycache__'}]))
         return
+
+    if opts.mute: soundpool.enabled = False
 
     # Setup environment ------------------------------------------------
     pygame.init()

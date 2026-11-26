@@ -1,0 +1,27 @@
+#!/bin/bash
+
+cmd=$1; shift 1
+
+status () {
+    git status "$@"
+}
+
+lg () {
+    lazygit
+}
+
+pull () {
+    git pull
+}
+
+refresh () {
+    uv pip install .
+}
+
+for r in *.git; do
+    [ "$1" ] && [ "$1" != "$r" ] && continue
+
+    pushd $r
+    $cmd $r
+    popd
+done

@@ -13,7 +13,7 @@ import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit, StackPermissions
 from ddframework.gridlayout import GridLayout, debug_grid
-from ddframework.soundpool import soundpool
+from ddframework.soundpool import play_sound, soundpool
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
 from glm import vec2
@@ -26,7 +26,7 @@ import zegame.globals as G
 from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
                               mk_crosshair, mk_loot_drop, mk_mob_drop,
                               mk_player, mk_playfield, mk_shaker)
-from zegame.utils import add_followup, play_sound, nova_update_collision_filter
+from zegame.utils import add_followup, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 from zegame.states.pause import Pause
 
@@ -341,7 +341,7 @@ class Game(GameState):
             cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
             print(f'COLLISION cards loot  {cards=}  {loot=}')
 
-            play_sound(CACHE['audio']['pickup-loot'].play())
+            play_sound(CACHE['audio']['pickup-loot'])
 
             points = ecs.comp_of_eid(loot, cs.Comp.POINTS)
             self.score += points

@@ -9,6 +9,7 @@ import tinyecs.compsys as cs
 
 from aenum import extend_enum
 from ddframework.cache import cache as CACHE
+from ddframework.soundpool import play_sound
 from glm import vec2
 from pgcooldown import Cooldown, LerpThing, LTRepeat
 from rpeasings import easings
@@ -17,7 +18,7 @@ import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.utils import nova_update_collision_filter, play_sound, random_vector
+from zegame.utils import nova_update_collision_filter, random_vector
 
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
@@ -118,20 +119,20 @@ import patternengine.rings
 
 def mk_loot_drop(pos, target, amount):
     # ring = pe.Disk(8)
-    ring = pe.Ring(1, 8, 90, 60, True)
+    ring = pe.Ring(1, 8, -90, 30, True)
     heartbeat = pe.Heartbeat(0.1)
     bullet_source = pe.BulletSource(randint(3, 5), ring, heartbeat, max_emits=amount)
 
     def factory(pos, momentum):
         card = choice(C.CARDS)
-        momentum *= 150 + random() * 200
+        momentum *= 150 + random() * 100
         # momentum *= 10
         lerp_angle = LerpThing(0, 360, 0.75, repeat=LTRepeat.LOOP)
-        lerp_scale = LerpThing(0.1, 1, 1.75, repeat=LTRepeat.OFF)
+        lerp_scale = LerpThing(0.1, 1, 0.5, repeat=LTRepeat.OFF)
 
         propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=270, splash_radius=16)
 
-        eid = mk_base_sprite('tileset_legacy', card, pos, scale=2)
+        eid = mk_base_sprite('tileset_legacy', card, pos, scale=1.5)
         ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
         ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
         ecs.add_component(eid, cs.Comp.LERP_ANGLE, lerp_angle)
@@ -210,6 +211,8 @@ def mk_mob_impact(pos):
 def mk_mob_drop(pos, mob_id=None):
     DROP_DURATION = 0.5
 
+    print(play_sound)
+    print(dir(play_sound))
     play_sound(CACHE['audio']['mob-drop'])
     lerp_scale = LerpThing(5, 1, DROP_DURATION, repeat=LTRepeat.OFF)
     lifetime = Cooldown(DROP_DURATION)

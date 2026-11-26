@@ -1,6 +1,6 @@
-import pygame
+from random import choice
 
-from itertools import chain
+import pygame
 
 import pygame._sdl2 as sdl2
 
@@ -20,11 +20,12 @@ class SelfCheck(GameState):
         self.rect = label.get_rect(center=C.SCREEN.center)
 
     def reset(self, *args, **kwargs):
-        self.cooldown = Cooldown(5)
-
-        self.sheet = ('colored_tilemap', 'tileset_legacy')
-        self.sheet_idx = 0
-        self.sheet_cooldown = Cooldown(1)
+        self.cd_state = Cooldown(5)
+        self.sprites = [(sheet, srcrect)
+                        for sheet, sprites in CACHE['atlas'].items()
+                        for srcrect in sprites.values()]
+        self.cd_sprites = Cooldown(0.1)
+        self.current_sprite = choice(self.sprites)
 
     def restart(self, from_state, result):
         ...
@@ -39,19 +40,19 @@ class SelfCheck(GameState):
                 raise StateExit(0)
 
     def update(self, dt):
-        if self.cooldown.cold():
+        if self.cd_state.cold():
             raise StateExit(0)
 
-        if self.sheet_cooldown.cold():
-            self.sheet_cooldown.reset()
-            self.sheet_idx = 1 - self.sheet_idx
+        if self.cd_sprites.cold():
+            self.cd_sprites.reset()
+            self.current_sprite = choice(self.sprites)
 
-        key = self.sheet[self.sheet_idx]
-        atlas = CACHE['texture'][key]
-        rects = CACHE['atlas'][key].values()
-
-        for r in rects:
-            atlas.draw(srcrect=r, dstrect=r)
+        pos = (self.app.logical_rect.centerx,
+               self.app.logical_rect.centery / 2)
+        sheet, srcrect = self.current_sprite
+        texture = CACHE['texture'][sheet]
+        dstrect = srcrect.move_to(center=pos).scale_by((8, 8))
+        texture.draw(srcrect=srcrect, dstrect=dstrect)
 
     def draw(self):
         self.texture.draw(dstrect=self.rect)
