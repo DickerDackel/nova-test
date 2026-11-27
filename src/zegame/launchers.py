@@ -130,7 +130,7 @@ def mk_loot_drop(pos, target, amount):
         lerp_angle = LerpThing(0, 360, 0.75, repeat=LTRepeat.LOOP)
         lerp_scale = LerpThing(0.1, 1, 0.5, repeat=LTRepeat.OFF)
 
-        propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=270, splash_radius=16)
+        propnav = cs.TrackPropNav(Entity.CARDSTACK, allowed_angle=480, splash_radius=16)
 
         eid = mk_base_sprite('tileset_legacy', card, pos, scale=1.5)
         ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
