@@ -13,7 +13,7 @@ import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit, StackPermissions
 from ddframework.gridlayout import GridLayout, debug_grid
-from ddframework.soundpool import play_sound, soundpool
+from ddframework.soundpool import play_sound, pause_all_sounds, unpause_all_sounds
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
 from glm import vec2
@@ -29,18 +29,26 @@ from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
 from zegame.utils import add_followup, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 from zegame.states.pause import Pause
+from zegame.states.countdown import Countdown
+from zegame.states.message import Message
 from zegame.wave import read_level
 
 
 class Phases(StrEnum):
-    CREATE = auto()
+    SETUP = auto()
+    LOAD_LEVEL = auto()
+    COUNTDOWN = auto()
     PLAY = auto()
+    YEAH = auto()
     LINGER = auto()
 
 
 sm = StateMachine()
-sm.add(Phases.CREATE, Phases.PLAY)
-sm.add(Phases.PLAY, Phases.LINGER)
+sm.add(Phases.SETUP, Phases.LOAD_LEVEL)
+sm.add(Phases.LOAD_LEVEL, Phases.COUNTDOWN, Phases.LINGER)
+sm.add(Phases.COUNTDOWN, Phases.PLAY)
+sm.add(Phases.PLAY, Phases.YEAH, Phases.LINGER)
+sm.add(Phases.YEAH, Phases.LOAD_LEVEL)
 sm.add(Phases.LINGER, None)
 
 
@@ -112,12 +120,15 @@ class Game(GameState):
         self.walker = sm.walker()
         self.state = next(self.walker)
 
+        self.it_levels = iter(sorted((C.ASSETS / 'levels').glob('*.lvl')))
+
+        mk_playfield(self.grid_playfield)
+        mk_cardstack(self.grid_screen(30, 18).center)
         mk_player(C.PLAYER_INITIAL_POS, self.grid_playfield.canvas)
         mk_crosshair(G.mp)
-        mk_cardstack(self.grid_screen(30, 18).center)
 
     def restart(self, from_state, result):
-        soundpool.unpause_all_sounds()
+        unpause_all_sounds()
 
     def dispatch_event(self, e):
         if e.type == pygame.QUIT:
@@ -126,7 +137,7 @@ class Game(GameState):
             if e.key == pygame.K_ESCAPE:
                 raise StateExit(0)
             elif e.key == pygame.K_p:
-                soundpool.pause_all_sounds()
+                pause_all_sounds()
                 self.app.push(Pause(self.app), StackPermissions.DRAW)
         elif e.type == pygame.MOUSEMOTION:
             self.emouse_pos = e.pos
@@ -137,31 +148,6 @@ class Game(GameState):
         G.mp = vec2(self.app.renderer.coordinates_from_window(pygame.mouse.get_pos()))
         G.mb = pygame.mouse.get_pressed()
 
-        {Phases.CREATE: self.phase_setup,
-         Phases.PLAY:   self.phase_play,
-         Phases.LINGER: self.phase_linger}[self.state](dt)
-
-        ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
-
-    def draw(self):
-        # print(soundpool)
-
-        debug_grid(self.app.renderer, self.grid_playfield)
-        ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
-        self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
-
-    def phase_setup(self, dt):
-        mk_playfield(self.grid_playfield)
-        read_level(C.ASSETS / 'levels' / '000.lvl', self.crond, self.grid_playfield)
-
-        self.slotted_balls = [mk_ball_slot(self.grid_screen(i, 0).center)
-                              for i in range(self.max_balls)]
-        self.available_balls = self.max_balls
-
-        self.state = next(self.walker)
-        self.have_seen_mobs = False
-
-    def phase_play(self, dt):
         v = vec2()
         if G.keys[pygame.K_w]: v += (0, -1)
         if G.keys[pygame.K_s]: v += (0, 1)
@@ -170,12 +156,15 @@ class Game(GameState):
         if glm.length(v): v = glm.normalize(v)
         ecs.update_component(Entity.PLAYER, cs.Comp.MOMENTUM, v * C.PLAYER_SPEED)
 
-        if G.mb[0] and self.fire_cooldown.cold() and self.available_balls > 0:
-            self.fire_cooldown.reset()
-            self.fire_shot()
-
         self.crond.update()
         G.space.step(dt)
+
+        {Phases.SETUP:      self.phase_setup,
+         Phases.LOAD_LEVEL: self.phase_load_level,
+         Phases.COUNTDOWN:  self.phase_countdown,
+         Phases.PLAY:       self.phase_play,
+         Phases.YEAH:       self.phase_yeah,
+         Phases.LINGER:     self.phase_linger}[self.state](dt)
 
         # global -------------------------------------------------------
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
@@ -219,17 +208,58 @@ class Game(GameState):
         ecs.run_system(cs.sys_kill_with_parent, cs.Comp.KILL_WITH_PARENT)
         ecs.run_system(cs.sys_reap, cs.Comp.IS_KILLED)
 
+    def draw(self):
+        debug_grid(self.app.renderer, self.grid_playfield)
+        ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
+        self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
+
+    def phase_setup(self, dt):
+        self.slotted_balls = [mk_ball_slot(self.grid_screen(i, 0).center)
+                              for i in range(self.max_balls)]
+
+        self.available_balls = self.max_balls
+
+        self.state = next(self.walker)
+
+    def phase_play(self, dt):
+
+        if G.mb[0] and self.fire_cooldown.cold() and self.available_balls > 0:
+            self.fire_cooldown.reset()
+            self.fire_shot()
+
         no_mobs = len(ecs.eids_by_cids(cs.Comp.IS_MOB))
 
-        if not self.have_seen_mobs and no_mobs:
-            self.have_seen_mobs = True
-
-        if self.have_seen_mobs and no_mobs == 0:
+        if not self.crond.heap and no_mobs == 0:
             print('Level finished')
-            raise StateExit(0)
+            self.state = next(self.walker)
+            self.app.push(Message(self.app, 'Yeah!'), StackPermissions.DRUPDATE)
+
+            self.state = next(self.walker)
+
+    def phase_load_level(self, dt):
+        if not self.app.is_stacked(self):
+            try:
+                fname = next(self.it_levels)
+            except StopIteration:
+                self.app.push(Message(self.app, 'You won!'), StackPermissions.DRUPDATE)
+                self.state = self.walker.send(1)
+            else:
+                read_level(fname, self.crond, self.grid_playfield)
+                self.app.push(Countdown(self.app), StackPermissions.DRUPDATE)
+                self.state = next(self.walker)
+
+    def phase_countdown(self, dt):
+        if not self.app.is_stacked(self):
+            self.state = next(self.walker)
+
+    def phase_yeah(self, dt):
+        if not self.app.is_stacked(self):
+            self.state = next(self.walker)
+            self.app.push(Countdown(self.app), StackPermissions.DRUPDATE)
 
     def phase_linger(self, dt):
-        ...
+        if not self.app.is_stacked(self):
+            raise StateExit(0)
 
     def fire_shot(self):
         self.available_balls -= 1
