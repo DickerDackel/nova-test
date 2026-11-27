@@ -177,12 +177,11 @@ class Game(GameState):
 
     def update_create(self, dt):
         mk_playfield(self.playfield_grid)
+        read_level(C.ASSETS / 'levels' / '000.lvl', self.crond, self.grid_playfield)
 
         self.slotted_balls = [mk_ball_slot(self.screen_grid(i, 0).center)
                               for i in range(self.max_balls)]
         self.available_balls = self.max_balls
-
-        launch_squadron(self.playfield_grid, self.crond)
 
         self.state = next(self.walker)
 
