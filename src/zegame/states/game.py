@@ -159,6 +159,7 @@ class Game(GameState):
         self.available_balls = self.max_balls
 
         self.state = next(self.walker)
+        self.have_seen_mobs = False
 
     def phase_play(self, dt):
         v = vec2()
@@ -217,6 +218,15 @@ class Game(GameState):
         ecs.run_system(cs.sys_followup, cs.Comp.IS_KILLED, cs.Comp.FOLLOWUP)
         ecs.run_system(cs.sys_kill_with_parent, cs.Comp.KILL_WITH_PARENT)
         ecs.run_system(cs.sys_reap, cs.Comp.IS_KILLED)
+
+        no_mobs = len(ecs.eids_by_cids(cs.Comp.IS_MOB))
+
+        if not self.have_seen_mobs and no_mobs:
+            self.have_seen_mobs = True
+
+        if self.have_seen_mobs and no_mobs == 0:
+            print('Level finished')
+            raise StateExit(0)
 
     def phase_linger(self, dt):
         ...
