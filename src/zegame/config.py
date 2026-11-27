@@ -148,3 +148,12 @@ BONUS_DROPS = {
         '24-23', '25-23', '26-23', '27-23',
     ]
 }
+
+MARCHING_SOUNDS = [
+    'marching-001', 'marching-002', 'marching-003', 'marching-004', 'marching-005', 'marching-006',
+    'marching-007', 'marching-008', 'marching-009', 'marching-010', 'marching-011', 'marching-012',
+    'marching-013', 'marching-014', 'marching-015', 'marching-016', 'marching-017', 'marching-018',
+    'marching-019', 'marching-020', 'marching-021', 'marching-022', 'marching-023', 'marching-024',
+    'marching-025', 'marching-026', 'marching-027', 'marching-028', 'marching-029', 'marching-030',
+]
+

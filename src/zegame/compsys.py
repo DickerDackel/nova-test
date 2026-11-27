@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pprint import pprint
-from random import random
+from random import choice, random
 
 import glm
 import nova
@@ -9,8 +9,11 @@ import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from aenum import extend_enum
+from ddframework.cache import cache as CACHE
+from ddframework.soundpool import play_sound
 from glm import vec2
 from pgcooldown import Cooldown
+from tinyecs import EntityID
 
 import zegame.config as C
 
@@ -58,18 +61,31 @@ def sys_catch_ball(eid, prsa, body, is_ball, *, player):
         ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
 
 
-def sys_march(eid, prsa, body, march_cooldown):
+def sys_bulk_march(entities):
     """Make all the mobs take a step.
 
+    :param eid: The entity ID of for the components.
     :param prsa: The PRSA transform object of the entity
     :param body: The nova body of the entity
     :param march_cooldown: Timeout between steps
 
     """
-    if march_cooldown.cold():
+
+    # Don't play a sound for each individual sprite
+    sfx = False
+
+    for eid, prsa, body, march_cooldown in entities:
+        if not march_cooldown.cold(): continue
+
         march_cooldown.reset()
+        sfx = True
+
         prsa.pos += (0, C.MOB_MARCH_STEP)
         body.position = nova.Vector2(*prsa.pos)
+
+    if sfx:
+        snd = choice(C.MARCHING_SOUNDS)
+        play_sound(CACHE['audio'][snd])
 
 
 def sys_prsa_from_nova(eid, prsa, body, prsa_from_nova):
