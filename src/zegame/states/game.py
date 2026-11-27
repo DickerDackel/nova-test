@@ -29,6 +29,7 @@ from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
 from zegame.utils import add_followup, nova_update_collision_filter
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 from zegame.states.pause import Pause
+from zegame.wave import read_level
 
 
 class Phases(StrEnum):
@@ -161,9 +162,9 @@ class Game(GameState):
         G.mp = vec2(self.app.renderer.coordinates_from_window(pygame.mouse.get_pos()))
         G.mb = pygame.mouse.get_pressed()
 
-        {Phases.CREATE: self.update_create,
-         Phases.PLAY: self.update_play,
-         Phases.LINGER: self.update_linger}[self.state](dt)
+        {Phases.CREATE: self.phase_setup,
+         Phases.PLAY:   self.phase_play,
+         Phases.LINGER: self.phase_linger}[self.state](dt)
 
         ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
@@ -175,8 +176,8 @@ class Game(GameState):
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 
-    def update_create(self, dt):
-        mk_playfield(self.playfield_grid)
+    def phase_setup(self, dt):
+        mk_playfield(self.grid_playfield)
         read_level(C.ASSETS / 'levels' / '000.lvl', self.crond, self.grid_playfield)
 
         self.slotted_balls = [mk_ball_slot(self.grid_screen(i, 0).center)
@@ -185,7 +186,7 @@ class Game(GameState):
 
         self.state = next(self.walker)
 
-    def update_play(self, dt):
+    def phase_play(self, dt):
         v = vec2()
         if G.keys[pygame.K_w]: v += (0, -1)
         if G.keys[pygame.K_s]: v += (0, 1)
@@ -243,7 +244,7 @@ class Game(GameState):
         ecs.run_system(cs.sys_kill_with_parent, cs.Comp.KILL_WITH_PARENT)
         ecs.run_system(cs.sys_reap, cs.Comp.IS_KILLED)
 
-    def update_linger(self, dt):
+    def phase_linger(self, dt):
         ...
 
     def fire_shot(self):
