@@ -16,6 +16,7 @@ from pgcooldown import Cooldown
 from tinyecs import EntityID
 
 import zegame.config as C
+import zegame.globals as G
 
 
 extend_enum(cs.Comp, 'CATCHABLE')
@@ -55,10 +56,19 @@ def sys_catch_ball(eid, prsa, body, is_ball, *, player):
     delta = prsa.pos - pprsa.pos
     momentum = vec2(*body.linear_velocity)
 
-    if glm.dot(delta, momentum) > 0 and glm.length(delta) < C.PLAYER_CATCH_RADIUS:
+    if glm.dot(delta, momentum) < 0 and glm.length(delta) < C.PLAYER_CATCH_RADIUS:
         print('Wanting to catch ball {eid}')
+
+        # nova no longer responsible for this ball
+        ecs.remove_component(eid, cs.Comp.NOVA_BODY)
+        G.space.remove_rigidbody(body)
+
+        momentum = vec2(*body.linear_velocity)
+        prsa.pos = vec2(*body.position)
+
         track = cs.TrackPropNav(player, allowed_angle=720, splash_radius=16)
         ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
+        ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
 
 
 def sys_bulk_march(entities):

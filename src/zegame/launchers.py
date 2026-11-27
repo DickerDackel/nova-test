@@ -83,6 +83,8 @@ def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
 
     # Make sure when the entity is killed, the component is removed from nova.
     def cleanup_nova(eid):
+        if not ecs.eid_has(eid, cs.Comp.NOVA_BODY): return
+
         body = ecs.comp_of_eid(eid, cs.Comp.NOVA_BODY)
         ecs.remove_component(eid, cs.Comp.NOVA_BODY)
         G.space.remove_rigidbody(body)
@@ -243,11 +245,10 @@ def mk_mob_drop(pos, march_delay=0, mob_id=None):
     return eid
 
 
-def mk_player(pos) -> ecs.EntityID:
-    pos = C.PLAYER_INITIAL_POS
-
+def mk_player(pos, grid) -> ecs.EntityID:
     eid = mk_base_sprite('tileset_legacy', C.MOBS_1BIT[1], pos,
                           eid=Entity.PLAYER, layer=SpriteLayer.PLAYER)
+    ecs.add_component(eid, cs.Comp.WORLD, grid)
 
     return eid
 
