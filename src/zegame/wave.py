@@ -8,7 +8,6 @@ from zegame.launchers import mk_mob_drop
 
 
 def read_level(fname: str | Path, crond: CronD, playfield: GridLayout):
-
     with open(fname) as f:
         commands = f.readlines()
 
@@ -22,15 +21,12 @@ def read_level(fname: str | Path, crond: CronD, playfield: GridLayout):
         dt, cmd = line.split(maxsplit=1)
         dt = float(dt)
 
-        print(f'matching {cmd} at {dt}')
-
         match cmd.split():
             case '#':
                 pass
 
             case ['at']:
                 t0 = dt
-                print(f'AT: t0 is now {t0}')
 
             case ['mobrow', x, y, w, 'march', march_delay]:
                 x, y, w = int(x), int(y), int(w)

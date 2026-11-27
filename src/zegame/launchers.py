@@ -191,7 +191,6 @@ def mk_mob(pos, sprite, march_delay=0):
         mk_explosion(prsa.pos)
 
     def trigger_marching(eid):
-        print('starting to march')
         cd = Cooldown(C.MOB_MARCH_COOLDOWN, cold=True)
         ecs.add_component(eid, cs.Comp.MARCH_COOLDOWN, cd)
 
@@ -205,7 +204,6 @@ def mk_mob(pos, sprite, march_delay=0):
     ecs.add_component(eid, cs.Comp.FOLLOWUP, cleanup_nova)
 
     if march_delay:
-        print(f'{march_delay=}')
         ecs.add_component(eid, cs.Comp.TIMER, cs.Timer(Cooldown(march_delay), lambda: trigger_marching(eid)))
     else:
         trigger_marching(eid)
@@ -223,8 +221,6 @@ def mk_mob_impact(pos):
 def mk_mob_drop(pos, march_delay=0, mob_id=None):
     DROP_DURATION = 0.5
 
-    print(play_sound)
-    print(dir(play_sound))
     play_sound(CACHE['audio']['mob-drop'])
     lerp_scale = LerpThing(5, 1, DROP_DURATION, repeat=LTRepeat.OFF)
     lifetime = Cooldown(DROP_DURATION)

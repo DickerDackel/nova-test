@@ -73,7 +73,6 @@ def main():
     CACHE['texture'][name] = texture
 
     for fname in (C.ASSETS / 'audio').glob('*.ogg'):
-        print(fname)
         CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)
         CACHE['audio'][fname.stem].set_volume(0.1)
 
