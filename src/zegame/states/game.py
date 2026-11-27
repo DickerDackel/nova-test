@@ -82,29 +82,6 @@ def setup_nova(space, grid):
     return space
 
 
-def launch_squadron(grid, crond):
-    build_duration = 1.5
-    # for y in range(5):
-    #     for x in range(10):
-    for y in range(C.SQUADRON_ROWS):
-        for x in range(C.SQUARDON_COLUMNS):
-            pos = grid(3 + x, 2 + y, 1, 1).center
-            callback = partial(mk_mob_drop, pos)
-            t = build_duration * random()
-            crond.add(Cooldown(t), callback)
-
-    def start_marching():
-        def inner_sys_start_marching(entities):
-            for eid, _ in entities:
-                march_cooldown = Cooldown(C.MOB_MARCH_COOLDOWN)
-                ecs.add_component(eid, cs.Comp.MARCH_COOLDOWN, march_cooldown)
-                ecs.remove_component(eid, cs.Comp.IS_SQUADRON)
-
-        ecs.run_bulk_system(inner_sys_start_marching, cs.Comp.IS_SQUADRON)
-
-    crond.add(Cooldown(build_duration + 2), start_marching)
-
-
 class Game(GameState):
     def __init__(self, app):
         self.app = app
