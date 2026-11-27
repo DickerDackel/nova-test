@@ -109,10 +109,10 @@ class Game(GameState):
         self.app = app
         self.crond = CronD()
 
-        self.playfield_grid = GridLayout.from_cells(C.COLUMNS, C.ROWS, C.TILESIZE)
-        self.playfield_grid.center = self.app.logical_rect.center
+        self.grid_playfield = GridLayout.from_cells(C.COLUMNS, C.ROWS, C.TILESIZE)
+        self.grid_playfield.center = self.app.logical_rect.center
 
-        self.screen_grid = GridLayout.from_cellsize(self.app.logical_rect, 16, 16)
+        self.grid_screen = GridLayout.from_cellsize(self.app.logical_rect, 16, 16)
 
         G.keys = pygame.key.get_pressed()
         G.mp = self.app.renderer.coordinates_from_window(pygame.mouse.get_pos())
@@ -128,15 +128,15 @@ class Game(GameState):
     def reset(self, *args, **kwargs):
         ecs.reset()
         self.crond.heap = []
-        setup_nova(G.space, self.playfield_grid)
+        setup_nova(G.space, self.grid_playfield)
         G.space.set_contact_callback(self.collision, nova.ContactEventType.ADDED)
 
         self.walker = sm.walker()
         self.state = next(self.walker)
 
-        mk_player(self.playfield_grid)
+        mk_player(self.grid_playfield)
         mk_crosshair(G.mp)
-        mk_cardstack(self.screen_grid(30, 18).center)
+        mk_cardstack(self.grid_screen(30, 18).center)
 
     def restart(self, from_state, result):
         soundpool.unpause_all_sounds()
@@ -151,7 +151,7 @@ class Game(GameState):
                 soundpool.pause_all_sounds()
                 self.app.push(Pause(self.app), StackPermissions.DRAW)
             elif e.key == pygame.K_RETURN:
-                launch_squadron(self.playfield_grid, self.crond)
+                launch_squadron(self.grid_playfield, self.crond)
         elif e.type == pygame.MOUSEMOTION:
             self.emouse_pos = e.pos
 
@@ -171,7 +171,7 @@ class Game(GameState):
     def draw(self):
         # print(soundpool)
 
-        debug_grid(self.app.renderer, self.playfield_grid)
+        debug_grid(self.app.renderer, self.grid_playfield)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 
@@ -179,7 +179,7 @@ class Game(GameState):
         mk_playfield(self.playfield_grid)
         read_level(C.ASSETS / 'levels' / '000.lvl', self.crond, self.grid_playfield)
 
-        self.slotted_balls = [mk_ball_slot(self.screen_grid(i, 0).center)
+        self.slotted_balls = [mk_ball_slot(self.grid_screen(i, 0).center)
                               for i in range(self.max_balls)]
         self.available_balls = self.max_balls
 
