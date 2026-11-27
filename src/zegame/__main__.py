@@ -77,6 +77,10 @@ def main():
         CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)
         CACHE['audio'][fname.stem].set_volume(0.1)
 
+    for k, v in CACHE['audio'].items():
+        if k.startswith('marching'):
+            v.set_volume(0.5)
+
     # Setup states and kick off ----------------------------------------
     if opts.lab:
         lab = import_module(f'zegame.states.labs.{opts.lab}')
