@@ -128,8 +128,6 @@ class Game(GameState):
             elif e.key == pygame.K_p:
                 soundpool.pause_all_sounds()
                 self.app.push(Pause(self.app), StackPermissions.DRAW)
-            elif e.key == pygame.K_RETURN:
-                launch_squadron(self.grid_playfield, self.crond)
         elif e.type == pygame.MOUSEMOTION:
             self.emouse_pos = e.pos
 
@@ -143,7 +141,6 @@ class Game(GameState):
          Phases.PLAY:   self.phase_play,
          Phases.LINGER: self.phase_linger}[self.state](dt)
 
-        ecs.run_system(cs.sys_momentum, cs.Comp.PRSA, cs.Comp.MOMENTUM, dt=dt)
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
 
     def draw(self):
