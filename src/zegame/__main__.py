@@ -72,7 +72,7 @@ def main():
     CACHE['atlas'][name] = t_rects
     CACHE['texture'][name] = texture
 
-    for fname in C.ASSETS.glob('*.wav'):
+    for fname in (C.ASSETS / 'audio').glob('*.ogg'):
         print(fname)
         CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)
         CACHE['audio'][fname.stem].set_volume(0.1)
