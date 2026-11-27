@@ -112,7 +112,7 @@ class Game(GameState):
         self.walker = sm.walker()
         self.state = next(self.walker)
 
-        mk_player(self.grid_playfield)
+        mk_player(C.PLAYER_INITIAL_POS, self.grid_playfield.canvas)
         mk_crosshair(G.mp)
         mk_cardstack(self.grid_screen(30, 18).center)
 
