@@ -18,7 +18,7 @@ import zegame.config as C
 import zegame.globals as G
 
 from zegame.states import SelfCheck, Splash, Title, Instructions, Game, Highscores
-from zegame.utils import load_spritesheet
+from zegame.utils import load_spritesheet, load_texture
 
 cs.register(star_import=True)
 
@@ -46,7 +46,7 @@ def main():
     # Setup environment ------------------------------------------------
     pygame.init()
 
-    w = pygame.Window(size=C.WINDOW.size, position=pygame.WINDOWPOS_CENTERED, mouse_grabbed=True, mouse_focus=True)
+    w = pygame.Window(size=C.WINDOW.size, position=pygame.WINDOWPOS_CENTERED, mouse_grabbed=True, mouse_focus=True, fullscreen=True)
     app = App(C.TITLE, window=w, resolution=C.SCREEN.size, fps=C.FPS, bgcolor=C.COLORS.background)
 
     pygame.mouse.set_visible(False)
@@ -62,15 +62,19 @@ def main():
     # Slurp assets -----------------------------------------------------
     fname = C.ASSETS / 'colored_tilemap.png'
     name = fname.stem
-    texture, t_rects = load_spritesheet(fname, app.renderer, 8, 9, colorkey='black')
-    CACHE['atlas'][name] = t_rects
-    CACHE['texture'][name] = texture
+    CACHE['texture'][name], CACHE['atlas'][name] = load_spritesheet(fname, app.renderer, 8, 9, colorkey='black')
 
     fname = C.ASSETS / 'tileset_legacy.png'
     name = fname.stem
-    texture, t_rects = load_spritesheet(fname, app.renderer, 16, 17, colorkey='black')
-    CACHE['atlas'][name] = t_rects
-    CACHE['texture'][name] = texture
+    CACHE['texture'][name], CACHE['atlas'][name] = load_spritesheet(fname, app.renderer, 16, 17, colorkey='black')
+
+    fname = C.ASSETS / 'dickerdackel.png'
+    name = fname.stem
+    CACHE['texture'][name], CACHE['atlas'][name] = load_texture(fname, app.renderer)
+
+    fname = C.ASSETS / 'pygame-ce-logo.webp'
+    name = fname.stem
+    CACHE['texture'][name], CACHE['atlas'][name] = load_texture(fname, app.renderer)
 
     for fname in (C.ASSETS / 'audio').glob('*.ogg'):
         CACHE['audio'][fname.stem] = pygame.mixer.Sound(fname)

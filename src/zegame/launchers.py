@@ -4,6 +4,7 @@ from pprint import pprint
 import glm
 import nova
 import patternengine as pe
+import pygame._sdl2 as sdl2
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
@@ -18,7 +19,7 @@ import zegame.compsys as zcs
 import zegame.config as C
 import zegame.globals as G
 
-from zegame.utils import nova_update_collision_filter, random_vector
+from zegame.utils import nova_update_collision_filter, random_vector, sprite_from_text
 
 from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
 
@@ -38,34 +39,6 @@ def mk_base_sprite(spritesheet, name, pos, *, eid=None, **kwargs):
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
 
     return eid
-
-
-def mk_blast(pos,
-             duration,
-             shapes,
-             layer=0,
-             shards_min=3, shards_max=5,
-             r_min=8, r_max=16,
-             scale_t0=0.25, scale_t1=1,
-             alpha_t0=255, alpha_t1=0,
-             ease='out_quint'):
-    for i in range(randint(shards_min, shards_max)):
-        lifetime = Cooldown(duration)
-        lerp_alpha = LerpThing(alpha_t0, alpha_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
-        lerp_scale = LerpThing(scale_t0, scale_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
-
-        direction = glm.rotate(vec2(1, 0), glm.two_pi() * random())
-        distance = r_min + (r_max - r_min) * random()
-        dest = LerpThing(r_min, distance, duration, ease=easings[ease], repeat=LTRepeat.OFF)
-        lerp_pos = cs.LerpPosition(vec2(pos), direction, dest)
-
-        shrapnel = choice(shapes)
-
-        eid = mk_base_sprite('tileset_legacy', shrapnel, pos, layer=layer)
-        ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
-        ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
-        ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
-        ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
 
 
 def mk_ball(pos, momentum, eid=None) -> ecs.EntityID:
@@ -107,6 +80,55 @@ def mk_ball_slot(pos):
     return mk_base_sprite('tileset_legacy', C.BALLS_1BIT[0], pos, layer=SpriteLayer.HUD, scale=0.5)
 
 
+def mk_blast(pos,
+             duration,
+             shapes,
+             layer=0,
+             shards_min=3, shards_max=5,
+             r_min=8, r_max=16,
+             scale_t0=0.25, scale_t1=1,
+             alpha_t0=255, alpha_t1=0,
+             ease='out_quint'):
+    for i in range(randint(shards_min, shards_max)):
+        lifetime = Cooldown(duration)
+        lerp_alpha = LerpThing(alpha_t0, alpha_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
+        lerp_scale = LerpThing(scale_t0, scale_t1, duration, ease=easings[ease], repeat=LTRepeat.OFF)
+
+        direction = glm.rotate(vec2(1, 0), glm.two_pi() * random())
+        distance = r_min + (r_max - r_min) * random()
+        dest = LerpThing(r_min, distance, duration, ease=easings[ease], repeat=LTRepeat.OFF)
+        lerp_pos = cs.LerpPosition(vec2(pos), direction, dest)
+
+        shrapnel = choice(shapes)
+
+        eid = mk_base_sprite('tileset_legacy', shrapnel, pos, layer=layer)
+        ecs.add_component(eid, cs.Comp.LIFETIME, lifetime)
+        ecs.add_component(eid, cs.Comp.LERP_ALPHA, lerp_alpha)
+        ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)
+        ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_pos)
+
+
+def mk_text_label(txt, pos, font, color, renderer, eid=None):
+    prsa = cs.PRSA(pos=pos)
+    sprite = sprite_from_text(txt, font, color, renderer)
+
+    eid = ecs.create_entity(eid)
+    ecs.add_component(eid, cs.Comp.PRSA, prsa)
+    ecs.add_component(eid, cs.Comp.SPRITE, sprite)
+
+
+def mk_text_blinker(txt, pos, font, color, renderer, eid=None):
+    prsa = cs.PRSA(pos=pos)
+    sprite = sprite_from_text(txt, font, color, renderer)
+
+    blink = LerpThing(0, 1, 1, repeat=LTRepeat.LOOP)
+    blinktext = zcs.BlinkText(sprite, blink)
+
+    eid = ecs.create_entity(eid)
+    ecs.add_component(eid, cs.Comp.PRSA, prsa)
+    ecs.add_component(eid, cs.Comp.BLINK_TEXT, blinktext)
+
+
 def mk_cardstack(pos):
     offset = vec2(5, 2)
     pos = vec2(pos)
@@ -117,7 +139,6 @@ def mk_cardstack(pos):
 
     mk_base_sprite('tileset_legacy', card, pos, eid=Entity.CARDSTACK, layer=SpriteLayer.HUD, scale=2)
 
-import patternengine.rings
 
 def mk_loot_drop(pos, target, amount):
     # ring = pe.Disk(8)

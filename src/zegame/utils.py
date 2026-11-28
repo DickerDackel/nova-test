@@ -37,6 +37,17 @@ def load_spritesheet(fname, renderer, size, offset, colorkey=None):
     return texture, sprites
 
 
+def load_texture(fname, renderer, colorkey=None):
+    image = pygame.image.load(fname)
+    if colorkey is not None:
+        image.set_colorkey(colorkey)
+
+    texture = sdl2.Texture.from_surface(renderer, image)
+    atlas = {'image': texture.get_rect()}
+
+    return texture, atlas
+
+
 def nova_update_collision_filter(body, enabled=None, group=None, category=None, mask=None):
     cf = body.collision_filter
     if enabled  is not None: cf.enabled  = enabled
@@ -52,3 +63,11 @@ def random_vector(min_speed, max_speed):
     v = glm.vec2(1, 0) * length
 
     return glm.rotate(v, angle)
+
+
+def sprite_from_text(txt, font, color, renderer, eid=None):
+    label = font.render(txt, False, color)
+    texture = sdl2.Texture.from_surface(renderer, label)
+    srcrect = label.get_rect()
+
+    return cs.TSprite(texture, srcrect)

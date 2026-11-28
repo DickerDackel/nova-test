@@ -12,13 +12,14 @@ from aenum import extend_enum
 from ddframework.cache import cache as CACHE
 from ddframework.soundpool import play_sound
 from glm import vec2
-from pgcooldown import Cooldown
+from pgcooldown import Cooldown, LerpThing
 from tinyecs import EntityID
 
 import zegame.config as C
 import zegame.globals as G
 
 
+extend_enum(cs.Comp, 'BLINK_TEXT')
 extend_enum(cs.Comp, 'CATCHABLE')
 extend_enum(cs.Comp, 'DAMAGE')
 extend_enum(cs.Comp, 'HEALTH')
@@ -34,10 +35,52 @@ extend_enum(cs.Comp, 'SHAKE')
 
 
 @dataclass
+class BlinkText:
+    sprite: cs.TSprite
+    blink: LerpThing
+
+
+@dataclass
 class Shake:
     anchor: vec2
     distance: float
     duration: Cooldown
+
+
+def sys_draw_blinktext(eid, prsa, blinktext):
+    if blinktext.blink < 0.5:
+        return
+
+    srcrect = blinktext.sprite.texture.get_rect()
+    dstrect = srcrect.move_to(center=prsa.pos)
+    blinktext.sprite.texture.draw(dstrect=dstrect)
+
+
+def sys_bulk_march(entities):
+    """Make all the mobs take a step.
+
+    :param eid: The entity ID of for the components.
+    :param prsa: The PRSA transform object of the entity
+    :param body: The nova body of the entity
+    :param march_cooldown: Timeout between steps
+
+    """
+
+    # Don't play a sound for each individual sprite
+    sfx = False
+
+    for eid, prsa, body, march_cooldown in entities:
+        if not march_cooldown.cold(): continue
+
+        march_cooldown.reset()
+        sfx = True
+
+        prsa.pos += (0, C.MOB_MARCH_STEP)
+        body.position = nova.Vector2(*prsa.pos)
+
+    if sfx:
+        snd = choice(C.MARCHING_SOUNDS)
+        play_sound(CACHE['audio'][snd])
 
 
 def sys_catch_ball(eid, prsa, body, is_ball, *, player):
@@ -69,33 +112,6 @@ def sys_catch_ball(eid, prsa, body, is_ball, *, player):
         track = cs.TrackPropNav(player, allowed_angle=720, splash_radius=16)
         ecs.add_component(eid, cs.Comp.TRACK_PROPNAV, track)
         ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
-
-
-def sys_bulk_march(entities):
-    """Make all the mobs take a step.
-
-    :param eid: The entity ID of for the components.
-    :param prsa: The PRSA transform object of the entity
-    :param body: The nova body of the entity
-    :param march_cooldown: Timeout between steps
-
-    """
-
-    # Don't play a sound for each individual sprite
-    sfx = False
-
-    for eid, prsa, body, march_cooldown in entities:
-        if not march_cooldown.cold(): continue
-
-        march_cooldown.reset()
-        sfx = True
-
-        prsa.pos += (0, C.MOB_MARCH_STEP)
-        body.position = nova.Vector2(*prsa.pos)
-
-    if sfx:
-        snd = choice(C.MARCHING_SOUNDS)
-        play_sound(CACHE['audio'][snd])
 
 
 def sys_prsa_from_nova(eid, prsa, body, prsa_from_nova):
