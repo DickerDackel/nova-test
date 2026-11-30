@@ -306,12 +306,12 @@ class Game(GameState):
 
         def collide_player_enemy(body_a, body_b):
             player, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            print(f'COLLISION player enemy  {player=}  {enemy=}')
+            # print(f'COLLISION player enemy  {player=}  {enemy=}')
             ...  # FIXME
 
         def collide_player_enemy_bullets(body_a, body_b):
             player, bullet = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            print(f'COLLISION player enemy-bullet  {player=}  {bullet=}')
+            # print(f'COLLISION player enemy-bullet  {player=}  {bullet=}')
             play_sound(CACHE['audio']['player-hit'])
 
             damage = ecs.comp_of_eid(bullet, cs.Comp.DAMAGE)
@@ -320,14 +320,14 @@ class Game(GameState):
 
         def collide_player_upgrade(body_a, body_b):
             player, upgrade = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            print(f'COLLISION player upgrade  {player=}  {upgrade=}')
+            # print(f'COLLISION player upgrade  {player=}  {upgrade=}')
             play_sound(CACHE['audio']['pickup-upgrade'])
 
             ...  # FIXME
 
         def collide_ball_enemy(body_a, body_b):
             ball, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
-            print(f'COLLISION ball enemy  {ball=}  {enemy=}')
+            # print(f'COLLISION ball enemy  {ball=}  {enemy=}')
 
             damage = ecs.comp_of_eid(ball, cs.Comp.DAMAGE)
             health = max(0, ecs.comp_of_eid(enemy, cs.Comp.HEALTH) - damage)
@@ -346,7 +346,7 @@ class Game(GameState):
 
         def collide_ball_obstacle(body_a, body_b):
             play_sound(CACHE['audio']['ball-wall'])
-            print('COLLISION ball obstacle')
+            # print('COLLISION ball obstacle')
 
             cat_a = body_a.collision_filter.category
             ball = ecs.eid_of_comp(body_a if cat_a == NovaCollisionGroup.BALLS else body_b)[0]
@@ -354,7 +354,7 @@ class Game(GameState):
 
         def collide_cardstack_loot(body_a, body_b):
             cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
-            print(f'COLLISION cards loot  {cards=}  {loot=}')
+            # print(f'COLLISION cards loot  {cards=}  {loot=}')
 
             play_sound(CACHE['audio']['pickup-loot'])
 

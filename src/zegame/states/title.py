@@ -66,11 +66,11 @@ def setup_nova(space, grid):
 class Title(_BaseState):
     def __init__(self, app):
         super().__init__(app, press_enter=True)
-        setup_nova(G.space, self.grid)
         self.cd_state.reset(15)
 
     def reset(self, *args, **kwargs):
         super().reset()
+        setup_nova(G.space, self.grid)
 
         pos = self.grid(1, 2).center
         mk_text_label('TNABXPR', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)

@@ -100,8 +100,6 @@ def sys_catch_ball(eid, prsa, body, is_ball, *, player):
     momentum = vec2(*body.linear_velocity)
 
     if glm.dot(delta, momentum) < 0 and glm.length(delta) < C.PLAYER_CATCH_RADIUS:
-        print('Wanting to catch ball {eid}')
-
         # nova no longer responsible for this ball
         ecs.remove_component(eid, cs.Comp.NOVA_BODY)
         G.space.remove_rigidbody(body)
