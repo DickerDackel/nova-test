@@ -21,9 +21,9 @@ license-files = ["LICENSE"]
 dependencies = [
     'pygame-ce',
     'pyglm',
-    'ddframework @ git+https://forgejo.indieandmore.photography/dickerdackel/ddframework',
+    'ddframework @ git+https://github.com/dickerdackel/ddframework',
     'novaphysics',
-    'patternengine @ git+https://forgejo.indieandmore.photography/dickerdackel/patternengine',
+    'patternengine @ git+https://github.com/dickerdackel/patternengine',
     'pgcooldown',
     'rpeasings',
     'tinyecs[all]',
