@@ -28,6 +28,7 @@ def main():
         environ['SDL_VIDEODRIVER'] = 'wayland'
 
     cmdline = argparse.ArgumentParser(description=C.TITLE)
+    cmdline.add_argument('-w', '--window', action='store_true', help='Run in windowed mode')
     cmdline.add_argument('-g', '--game', action='store_true', help='Launch directly into the game')
     cmdline.add_argument('-L', '--list-labs', action='store_true', help='List of available states')
     cmdline.add_argument('-l', '--lab', type=str, help='Launch directly into a lab state')
@@ -46,7 +47,11 @@ def main():
     # Setup environment ------------------------------------------------
     pygame.init()
 
-    w = pygame.Window(size=C.WINDOW.size, position=pygame.WINDOWPOS_CENTERED, mouse_grabbed=True, mouse_focus=True, fullscreen=True)
+    if opts.window:
+        w = pygame.Window(size=C.WINDOW.size, position=pygame.WINDOWPOS_CENTERED, mouse_grabbed=True, mouse_focus=True)
+    else:
+        w = pygame.Window(size=C.WINDOW.size, position=pygame.WINDOWPOS_CENTERED, mouse_grabbed=True, mouse_focus=True, fullscreen=True)
+
     app = App(C.TITLE, window=w, resolution=C.SCREEN.size, fps=C.FPS, bgcolor=C.COLORS.background)
 
     pygame.mouse.set_visible(False)
@@ -60,11 +65,11 @@ def main():
     G.space = nova.Space()
 
     # Slurp assets -----------------------------------------------------
-    fname = C.ASSETS / 'colored_tilemap.png'
-    name = fname.stem
-    CACHE['texture'][name], CACHE['atlas'][name] = load_spritesheet(fname, app.renderer, 8, 9, colorkey='black')
-
     fname = C.ASSETS / 'tileset_legacy.png'
+    name = fname.stem
+    CACHE['texture'][name], CACHE['atlas'][name] = load_spritesheet(fname, app.renderer, 16, 17, colorkey='black')
+
+    fname = C.ASSETS / 'tilemap.png'
     name = fname.stem
     CACHE['texture'][name], CACHE['atlas'][name] = load_spritesheet(fname, app.renderer, 16, 17, colorkey='black')
 
@@ -81,8 +86,8 @@ def main():
         CACHE['audio'][fname.stem].set_volume(0.1)
 
     for k, v in CACHE['audio'].items():
-        if k.startswith('marching'):
-            v.set_volume(0.5)
+        if k.startswith('marching') or k in {'honk'}:
+            v.set_volume(0.3)
 
     # Setup states and kick off ----------------------------------------
     if opts.lab:
@@ -104,7 +109,7 @@ def main():
 
         sm = StateMachine()
         sm.add(states['selfcheck'], states['splash'])
-        sm.add(states['splash'], states['title'])
+        sm.add(states['splash'], states['title'], states['game'])
         sm.add(states['title'], states['instructions'], states['game'])
         sm.add(states['instructions'], states['highscores'], states['game'])
         sm.add(states['highscores'], states['title'], states['game'])

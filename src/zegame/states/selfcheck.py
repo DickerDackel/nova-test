@@ -1,58 +1,61 @@
-from random import choice
+from random import choice, random
 
 import pygame
 
 import pygame._sdl2 as sdl2
+import tinyecs as ecs
+import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit
+from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.cache import cache as CACHE
-from pgcooldown import Cooldown
+from pgcooldown import Cooldown, CronD, LerpThing
 
 import zegame.config as C
+import zegame.compsys as zcs
+
+from zegame.states.basestate import _BaseState
+
+from zegame.launchers import mk_text_blinker, mk_text_label, mk_base_sprite
 
 
-class SelfCheck(GameState):
+def _get_random_sprite(sprite_list):
+    sheet, name = choice(sprite_list)
+    texture = CACHE['texture'][sheet]
+    srcrect = CACHE['atlas'][sheet][name]
+    return cs.TSprite(texture, srcrect, scale=6)
+
+
+class SelfCheck(_BaseState):
     def __init__(self, app):
-        self.app = app
-
-        label = C.FONTS.huge.render('SelfCheck', False, C.COLORS.default)
-        self.texture = sdl2.Texture.from_surface(self.app.renderer, label)
-        self.rect = label.get_rect(center=C.SCREEN.center)
+        super().__init__(app, press_enter=False)
 
     def reset(self, *args, **kwargs):
-        self.cd_state = Cooldown(5)
-        self.sprites = [(sheet, srcrect)
-                        for sheet, sprites in CACHE['atlas'].items()
-                        for srcrect in sprites.values()]
-        self.cd_sprites = Cooldown(0.1)
-        self.current_sprite = choice(self.sprites)
+        super().reset()
 
-    def restart(self, from_state, result):
-        ...
+        pos = self.grid(1, 2).center
+        mk_text_blinker('SELFCHECK', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
-    def dispatch_event(self, e):
-        if e.type == pygame.QUIT:
-            raise StateExit(-1)
-        elif e.type == pygame.KEYDOWN:
-            if e.key == pygame.K_ESCAPE:
-                raise StateExit(-1)
-            elif e.key == pygame.K_SPACE:
-                raise StateExit(0)
+        sheet = 'tileset_legacy'
+        self.sprites = [(sheet, sprite) for sprite in CACHE['atlas'][sheet]]
+
+        prsa = cs.dynamics.PRSA(self.grid.canvas.center)
+        sprite = _get_random_sprite(self.sprites)
+        cd = Cooldown(0.1)
+
+        eid = ecs.create_entity()
+        ecs.add_component(eid, cs.Comp.PRSA, prsa)
+        ecs.add_component(eid, cs.Comp.SPRITE, sprite)
+        ecs.add_component(eid, 'cd_sprite', cd)
+
+
+    def sys_update_sprite(self, eid, sprite, cd_sprite):
+        if not cd_sprite.cold(): return
+
+        cd_sprite.reset()
+        ecs.update_component(eid, cs.Comp.SPRITE, _get_random_sprite(self.sprites))
 
     def update(self, dt):
-        if self.cd_state.cold():
-            raise StateExit(0)
+        super().update(dt)
 
-        if self.cd_sprites.cold():
-            self.cd_sprites.reset()
-            self.current_sprite = choice(self.sprites)
-
-        pos = (self.app.logical_rect.centerx,
-               self.app.logical_rect.centery / 2)
-        sheet, srcrect = self.current_sprite
-        texture = CACHE['texture'][sheet]
-        dstrect = srcrect.move_to(center=pos).scale_by((8, 8))
-        texture.draw(srcrect=srcrect, dstrect=dstrect)
-
-    def draw(self):
-        self.texture.draw(dstrect=self.rect)
+        ecs.run_system(self.sys_update_sprite, cs.Comp.SPRITE, 'cd_sprite')

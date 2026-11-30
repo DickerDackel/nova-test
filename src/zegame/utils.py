@@ -26,11 +26,22 @@ def load_spritesheet(fname, renderer, size, offset, colorkey=None):
 
     texture = sdl2.Texture.from_surface(renderer, image)
 
+    # Kenney sheets sometimes come with a sprite size of 16 on a grid of 17, but
+    # leave that last spacing pixel away.
     w, h = image.get_size()
-    steps_x = w // size
-    steps_y = h // size
+    d, m = divmod(w, offset)
+    if m:
+        d += 1
+        w = offset * d
+    d, m = divmod(h, offset)
+    if m:
+        d += 1
+        h = offset * d
 
-    sprites = {f'{x}-{y}': pygame.Rect(x * offset, y * offset, size, size)
+    steps_x = w // offset
+    steps_y = h // offset
+
+    sprites = {f'{y * steps_x + x}': pygame.Rect(x * offset, y * offset, size, size)
                for x in range(steps_x)
                for y in range(steps_y)}
 
@@ -43,7 +54,7 @@ def load_texture(fname, renderer, colorkey=None):
         image.set_colorkey(colorkey)
 
     texture = sdl2.Texture.from_surface(renderer, image)
-    atlas = {'image': texture.get_rect()}
+    atlas = {'0': texture.get_rect()}
 
     return texture, atlas
 

@@ -73,7 +73,7 @@ class State(GameState):
         lerp_scale = LerpThing(0.1, 2, 2, repeat=LTRepeat.OFF)
         lerp_angle = LerpThing(0, 360, 3, repeat=LTRepeat.LOOP)
 
-        eid = mk_base_sprite('tileset_legacy', '20-16', self.app.logical_rect.center, scale=2, eid='test', anchor='midbottom')
+        eid = mk_base_sprite('tileset_legacy', '619', self.app.logical_rect.center, scale=2, eid='test', anchor='midbottom')
         # ecs.add_component(eid, cs.Comp.MOMENTUM, momentum)
         ecs.add_component(eid, cs.Comp.LERP_ANGLE, lerp_angle)
         ecs.add_component(eid, cs.Comp.LERP_SCALE, lerp_scale)

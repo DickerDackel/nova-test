@@ -1,44 +1,44 @@
+from heapq import nlargest
+
 import pygame
 
-import pygame._sdl2 as sdl2
+import tinyecs as ecs
+import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit
-from pgcooldown import Cooldown
+from ddframework.gridlayout import GridLayout, debug_grid
+from glm import vec2
+from pgcooldown import Cooldown, LerpThing
 
 import zegame.config as C
+import zegame.compsys as zcs
 
+from zegame.highscoretable import highscoretable
+from zegame.launchers import mk_text_blinker, mk_text_label
+from zegame.states.basestate import _BaseState
 
-class Highscores(GameState):
+class Highscores(_BaseState):
     def __init__(self, app):
-        self.app = app
-
-        label = C.FONTS.huge.render('Highscores', False, C.COLORS.default)
-        self.texture = sdl2.Texture.from_surface(self.app.renderer, label)
-        self.rect = label.get_rect(center=C.SCREEN.center)
+        super().__init__(app, press_enter=True)
 
     def reset(self, *args, **kwargs):
-        self.cooldown = Cooldown(5)
-        ...
+        super().reset()
 
-    def restart(self, from_state, result):
-        ...
+        pos = self.grid(1, 2).center
+        mk_text_label('Highscores', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
-    def dispatch_event(self, e):
-        if e.type == pygame.QUIT:
-            raise StateExit(-1)
-        elif e.type == pygame.KEYDOWN:
-            if e.key == pygame.K_ESCAPE:
-                raise StateExit(-1)
-            elif e.key == pygame.K_SPACE:
-                raise StateExit(0)
-            elif e.key == pygame.K_RETURN:
-                raise StateExit(1)
+        l = len(highscoretable)
+        for i, (score, initials) in enumerate(nlargest(l, highscoretable)):
+            if i < l // 2:
+                pos = self.grid(1, 3 + i).bottomleft
+                mk_text_label(f'{initials}...{score:>08}', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
+            else:
+                pos = self.grid(1, 3 + i - (l // 2)).bottomright
+                mk_text_label(f'{initials} - {score:>08}', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
     def update(self, dt):
-        if self.cooldown.cold():
-            raise StateExit(0)
-
-        ...
+        super().update(dt)
 
     def draw(self):
-        self.texture.draw(dstrect=self.rect)
+        # debug_grid(self.app.renderer, self.grid)
+        super().draw()

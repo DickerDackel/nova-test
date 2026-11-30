@@ -170,9 +170,10 @@ class Game(GameState):
         ecs.run_system(cs.sys_mouse, cs.Comp.PRSA, cs.Comp.WANTS_MOUSE, mouse=G.mp)
 
         # Time based ---------------------------------------------------
-        ecs.run_system(cs.sys_crond, cs.Comp.CROND)
-        ecs.run_system(cs.sys_timer, cs.Comp.TIMER)
-        ecs.run_system(cs.sys_emitter, cs.Comp.EMITTER, cs.Comp.PRSA)
+        if not self.app.is_stacked(self):
+            ecs.run_system(cs.sys_crond, cs.Comp.CROND)
+            ecs.run_system(cs.sys_timer, cs.Comp.TIMER)
+            ecs.run_system(cs.sys_emitter, cs.Comp.EMITTER, cs.Comp.PRSA)
 
         # Dynamics and mutators ----------------------------------------
         ecs.run_system(zcs.sys_catch_ball, cs.Comp.PRSA, cs.Comp.NOVA_BODY, cs.Comp.IS_BALL, player=Entity.PLAYER)
@@ -209,7 +210,7 @@ class Game(GameState):
         ecs.run_system(cs.sys_reap, cs.Comp.IS_KILLED)
 
     def draw(self):
-        debug_grid(self.app.renderer, self.grid_playfield)
+        # debug_grid(self.app.renderer, self.grid_playfield)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
 

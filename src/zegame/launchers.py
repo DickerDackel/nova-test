@@ -116,6 +116,8 @@ def mk_text_label(txt, pos, font, color, renderer, eid=None):
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
     ecs.add_component(eid, cs.Comp.SPRITE, sprite)
 
+    return eid
+
 
 def mk_text_blinker(txt, pos, font, color, renderer, eid=None):
     prsa = cs.PRSA(pos=pos)
@@ -128,11 +130,13 @@ def mk_text_blinker(txt, pos, font, color, renderer, eid=None):
     ecs.add_component(eid, cs.Comp.PRSA, prsa)
     ecs.add_component(eid, cs.Comp.BLINK_TEXT, blinktext)
 
+    return eid
+
 
 def mk_cardstack(pos):
     offset = vec2(5, 2)
     pos = vec2(pos)
-    card = '20-19'
+    card = '532'
 
     for i in range(3, 0, -1):
         mk_base_sprite('tileset_legacy', card, pos + i * offset, layer=SpriteLayer.HUD, scale=2)
@@ -182,7 +186,7 @@ def mk_explosion(pos):
              r_min=8, r_max=16,
              scale_t0=0.125, scale_t1=0.5,
              alpha_t0=255, alpha_t1=64,
-             shapes=('19-23', '20-23', '21-23'),
+             shapes=C.BLAST_SPRITES,
              layer=SpriteLayer.FX_GROUND)
 
 
@@ -233,7 +237,7 @@ def mk_mob(pos, sprite, march_delay=0):
 def mk_mob_impact(pos):
     mk_blast(pos,
              duration=1,
-             shapes=('19-23', '20-23'),
+             shapes=C.BLAST_SPRITES,
              scale_t0=0.25, scale_t1=2,
              r_min=16, r_max=32,
              layer=SpriteLayer.FX_GROUND)
@@ -286,7 +290,7 @@ def mk_playfield(grid):
 
     for y in range(1, C.ROWS - 1):
         for x in range(1, C.COLUMNS - 1):
-            mk_base_sprite('tileset_legacy', '16-0', grid(x, y).center, layer=SpriteLayer.GROUND)
+            mk_base_sprite('tileset_legacy', '16', grid(x, y).center, layer=SpriteLayer.GROUND)
 
 def mk_shaker(eid):
     prsa = ecs.comp_of_eid(eid, cs.Comp.PRSA)

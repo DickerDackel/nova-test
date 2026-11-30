@@ -6,6 +6,9 @@ import tinyecs as ecs
 import tinyecs.compsys as cs
 
 from ddframework.app import GameState, StateExit
+from ddframework.cache import cache as CACHE
+from ddframework.gridlayout import GridLayout, debug_grid
+from ddframework.soundpool import play_sound
 from glm import vec2
 from pgcooldown import Cooldown, CronD, LerpThing
 from rpeasings import easings
@@ -15,6 +18,7 @@ import zegame.globals as G
 import zegame.compsys as zcs
 
 from zegame.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
+from zegame.states.basestate import _BaseState
 from zegame.utils import sprite_from_text
 
 
@@ -29,58 +33,66 @@ def mk_slider(spritesheet, name, p0, p1, duration, *args, **kwargs):
     ecs.add_component(eid, cs.Comp.LERP_POSITION, lerp_position)
 
 
-class Splash(GameState):
+class Splash(_BaseState):
     def __init__(self, app):
-        self.app = app
-        self.crond = CronD()
-        self.cooldown = Cooldown(10)
+        super().__init__(app, press_enter=False)
 
     def reset(self, *args, **kwargs):
-        ecs.reset()
-        self.crond.heap.clear()
-        self.cooldown.reset()
+        super().reset()
 
-        r = self.app.logical_rect
+        pos = self.grid(1, 2).center
+        mk_text_label('Dackelsoft', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
-        pos = (r.centerx, r.height // 3)
-        mk_text_label('Dackelsoft', pos, C.FONTS.huge, C.COLORS.default,
-                      self.app.renderer)
-
+        r = self.grid(0, 4)
         job = partial(mk_slider,
-                      'dickerdackel', 'image',
-                      (r.left - 100, r.centery),
-                      (r.width // 3, r.centery),
+                      'dickerdackel', '0',
+                      (r.left -.100, r.centery),
+                      r.midright,
                       0.5)
+        def screech():
+            play_sound(CACHE['audio']['car-breaks'])
+
         self.crond.add(Cooldown(0.5), job)
+        self.crond.add(Cooldown(0.5), screech)
 
+        r = self.grid(2, 4)
         job = partial(mk_slider,
-                      'pygame-ce-logo', 'image',
-                      (r.right + 100, r.centery),
-                      (2 * r.width // 3, r.centery),
+                      'pygame-ce-logo', '0',
+                      (r.right +.100, r.centery),
+                      r.midleft,
                       0.5, scale=0.5)
+
         self.crond.add(Cooldown(1.0), job)
+        self.crond.add(Cooldown(1.0), screech)
 
-        pos = (r.centerx, 2 * r.height // 3)
-        mk_text_blinker('Press <RETURN> to start', pos, C.FONTS.large,
-                        C.COLORS.default, self.app.renderer)
+        def callback():
+            play_sound(CACHE['audio']['honk'])
+            pos = self.grid(1, 6).midbottom
+            eid = mk_text_label('tinyecs', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
-    def dispatch_event(self, e):
-        if e.type == pygame.QUIT:
-            raise StateExit(-1)
-        elif e.type == pygame.KEYDOWN:
-            if e.key == pygame.K_ESCAPE:
-                raise StateExit(-1)
-            elif e.key == pygame.K_SPACE:
-                raise StateExit(0)
+        self.crond.add(Cooldown(1.5), callback)
+
+        def callback():
+            play_sound(CACHE['audio']['honk'])
+            pos = self.grid(0, 7).bottomright
+            eid = mk_text_label('patternengine', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
+
+        self.crond.add(Cooldown(2.25), callback)
+
+        def callback():
+            play_sound(CACHE['audio']['honk'])
+            pos = self.grid(2, 7).bottomleft
+            eid = mk_text_label('nova physics', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
+
+        self.crond.add(Cooldown(2.6), callback)
 
     def update(self, dt):
-        if self.cooldown.cold():
-            raise StateExit(0)
+        super().update(dt)
 
         self.crond.update()
 
         ecs.run_system(cs.sys_lerp_position, cs.Comp.LERP_POSITION, cs.Comp.PRSA)
 
     def draw(self):
-        ecs.run_system(cs.sys_draw_sprite, cs.Comp.SPRITE, cs.Comp.PRSA)
-        ecs.run_system(zcs.sys_draw_blinktext, cs.Comp.PRSA, cs.Comp.BLINK_TEXT)
+        # debug_grid(self.app.renderer, self.grid)
+        super().draw()
