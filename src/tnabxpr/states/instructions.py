@@ -8,11 +8,11 @@ from ddframework.gridlayout import GridLayout, debug_grid
 from glm import vec2
 from pgcooldown import Cooldown, LerpThing
 
-import zegame.config as C
-import zegame.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.compsys as zcs
 
-from zegame.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
-from zegame.states.basestate import _BaseState
+from tnabxpr.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
+from tnabxpr.states.basestate import _BaseState
 
 
 class Instructions(_BaseState):

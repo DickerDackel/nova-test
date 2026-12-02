@@ -4,7 +4,7 @@ from pathlib import Path
 from ddframework.gridlayout import GridLayout
 from pgcooldown import Cooldown, CronD
 
-from zegame.launchers import mk_mob_drop
+from tnabxpr.launchers import mk_mob_drop
 
 
 def read_level(fname: str | Path, crond: CronD, playfield: GridLayout):

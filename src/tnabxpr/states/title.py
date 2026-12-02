@@ -13,14 +13,14 @@ from ddframework.soundpool import play_sound
 from glm import vec2
 from pgcooldown import Cooldown, LerpThing
 
-import zegame.config as C
-import zegame.compsys as zcs
-import zegame.globals as G
+import tnabxpr.config as C
+import tnabxpr.compsys as zcs
+import tnabxpr.globals as G
 
-from zegame.launchers import mk_ball, mk_blast, mk_explosion, mk_text_blinker, mk_text_label
-from zegame.states.basestate import _BaseState
-from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
-from zegame.utils import add_followup, nova_update_collision_filter
+from tnabxpr.launchers import mk_ball, mk_blast, mk_explosion, mk_text_blinker, mk_text_label
+from tnabxpr.states.basestate import _BaseState
+from tnabxpr.types import Entity, NovaCollisionGroup, SpriteLayer
+from tnabxpr.utils import add_followup, nova_update_collision_filter
 
 
 def setup_nova(space, grid):

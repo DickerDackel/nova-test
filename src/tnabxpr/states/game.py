@@ -19,19 +19,19 @@ from ddframework.cache import cache as CACHE
 from glm import vec2
 from pgcooldown import Cooldown, CronD
 
-import zegame.compsys as zcs
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
-from zegame.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
+from tnabxpr.launchers import (mk_ball, mk_ball_slot, mk_cardstack,
                               mk_crosshair, mk_loot_drop, mk_mob_drop,
                               mk_player, mk_playfield, mk_shaker)
-from zegame.utils import add_followup, nova_update_collision_filter
-from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
-from zegame.states.pause import Pause
-from zegame.states.countdown import Countdown
-from zegame.states.message import Message
-from zegame.wave import read_level
+from tnabxpr.utils import add_followup, nova_update_collision_filter
+from tnabxpr.types import Entity, NovaCollisionGroup, SpriteLayer
+from tnabxpr.states.pause import Pause
+from tnabxpr.states.countdown import Countdown
+from tnabxpr.states.message import Message
+from tnabxpr.wave import read_level
 
 
 class Phases(StrEnum):
@@ -213,6 +213,20 @@ class Game(GameState):
         # debug_grid(self.app.renderer, self.grid_playfield)
         ecs.run_bulk_system(cs.sys_bulk_draw_sprites, cs.Comp.SPRITE, cs.Comp.PRSA, layered=True)
         self.app.window.title = f'{self.app.title} - FPS: {self.app.current_fps:.3f}  Shots fired: {self.balls_fired}  Entities: {len(ecs.eidx)} cs.Components: {len(ecs.oidx)}'
+
+        r = self.app.renderer
+        bkp_color = r.draw_color
+        r.draw_color = 'grey40'
+
+        prsa = ecs.comp_of_eid(Entity.PLAYER, cs.Comp.PRSA)
+        v = p0 = vec2(C.PLAYER_CATCH_RADIUS, 0)
+        for deg in range(0, 370, 30):
+            p1 = glm.rotate(v, glm.radians(deg))
+            r.draw_line(prsa.pos + p0, prsa.pos + p1)
+            print(f'{p0=} -> {p1=}')
+            p0 = p1
+
+        r.draw_color = bkp_color
 
     def phase_setup(self, dt):
         self.slotted_balls = [mk_ball_slot(self.grid_screen(i, 0).center)

@@ -11,12 +11,12 @@ from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.cache import cache as CACHE
 from pgcooldown import Cooldown, CronD, LerpThing
 
-import zegame.config as C
-import zegame.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.compsys as zcs
 
-from zegame.states.basestate import _BaseState
+from tnabxpr.states.basestate import _BaseState
 
-from zegame.launchers import mk_text_blinker, mk_text_label, mk_base_sprite
+from tnabxpr.launchers import mk_text_blinker, mk_text_label, mk_base_sprite
 
 
 def _get_random_sprite(sprite_list):

@@ -13,13 +13,13 @@ from glm import vec2
 from pgcooldown import Cooldown, CronD, LerpThing
 from rpeasings import easings
 
-import zegame.config as C
-import zegame.globals as G
-import zegame.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.globals as G
+import tnabxpr.compsys as zcs
 
-from zegame.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
-from zegame.states.basestate import _BaseState
-from zegame.utils import sprite_from_text
+from tnabxpr.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
+from tnabxpr.states.basestate import _BaseState
+from tnabxpr.utils import sprite_from_text
 
 
 def mk_slider(spritesheet, name, p0, p1, duration, *args, **kwargs):

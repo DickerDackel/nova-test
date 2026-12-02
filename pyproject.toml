@@ -1,6 +1,6 @@
 [project]
-name = "zegame"
-description = "zegame - A Game Template"
+name = "tnabxpr"
+description = "tnabxpr - Totally not a ball x pit rip-off"
 version = "0.0.1"
 readme = "README.md"
 
@@ -30,11 +30,11 @@ dependencies = [
 ]
 
 [project.scripts]
-zegame = "zegame.__main__:main"
+tnabxpr = "tnabxpr.__main__:main"
 
 [project.urls]
-homepage = "https://github.com/dickerdackel/zegame"
-bugtracker = "https://github.com/DickerDackel/zegame/issues"
+homepage = "https://github.com/dickerdackel/tnabxpr"
+bugtracker = "https://github.com/DickerDackel/tnabxpr/issues"
 
 [build-system]
 requires = ["setuptools"]

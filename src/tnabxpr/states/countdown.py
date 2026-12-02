@@ -5,7 +5,7 @@ import pygame._sdl2 as sdl2
 from ddframework.app import GameState, StateExit
 from pgcooldown import Cooldown
 
-import zegame.config as C
+import tnabxpr.config as C
 
 
 class Countdown(GameState):

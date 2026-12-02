@@ -4,7 +4,7 @@ from collections import UserList
 from dataclasses import dataclass
 from heapq import heapify, heappushpop, nlargest
 
-from zegame import config as C
+from tnabxpr import config as C
 
 
 @dataclass(order=True)

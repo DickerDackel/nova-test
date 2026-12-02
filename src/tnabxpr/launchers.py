@@ -15,13 +15,13 @@ from glm import vec2
 from pgcooldown import Cooldown, LerpThing, LTRepeat
 from rpeasings import easings
 
-import zegame.compsys as zcs
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
-from zegame.utils import nova_update_collision_filter, random_vector, sprite_from_text
+from tnabxpr.utils import nova_update_collision_filter, random_vector, sprite_from_text
 
-from zegame.types import Entity, NovaCollisionGroup, SpriteLayer
+from tnabxpr.types import Entity, NovaCollisionGroup, SpriteLayer
 
 
 def mk_base_sprite(spritesheet, name, pos, *, eid=None, **kwargs):

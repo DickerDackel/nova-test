@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import nova
 import pygame
 
-TITLE = 'ZeGame'
+TITLE = 'TNABXPR'
 SCREEN = pygame.Rect(0, 0, 640, 360)
 WINDOW = pygame.Rect(0, 0, 1280, 720)
 FPS = 60
@@ -15,7 +15,7 @@ APPNAME = 'tnabxpr'
 STATE_DIRECTORY = Path(pygame.system.get_pref_path(VENDOR, APPNAME))
 HIGHSCORE_FILE = STATE_DIRECTORY / 'highscores.json'
 
-ASSETS = files('zegame.assets')
+ASSETS = files('tnabxpr.assets')
 
 ROWS, COLUMNS = 22, 16
 TILESIZE = 16

@@ -11,11 +11,11 @@ from ddframework.statemachine import StateMachine
 from glm import vec2
 from pgcooldown import Cooldown, CronD, LerpThing, LTRepeat
 
-import zegame.compsys as zcs
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
-from zegame.launchers import mk_base_sprite, mk_mob_drop
+from tnabxpr.launchers import mk_base_sprite, mk_mob_drop
 
 
 sm = StateMachine()

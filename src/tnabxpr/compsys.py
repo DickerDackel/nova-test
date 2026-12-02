@@ -15,8 +15,8 @@ from glm import vec2
 from pgcooldown import Cooldown, LerpThing
 from tinyecs import EntityID
 
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
 
 extend_enum(cs.Comp, 'BLINK_TEXT')

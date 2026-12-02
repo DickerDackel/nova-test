@@ -14,11 +14,11 @@ from ddframework.app import App
 from ddframework.statemachine import StateMachine
 from ddframework.cache import cache as CACHE
 
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
-from zegame.states import SelfCheck, Splash, Title, Instructions, Game, Highscores
-from zegame.utils import load_spritesheet, load_texture
+from tnabxpr.states import SelfCheck, Splash, Title, Instructions, Game, Highscores
+from tnabxpr.utils import load_spritesheet, load_texture
 
 cs.register(star_import=True)
 
@@ -38,7 +38,7 @@ def main():
 
     if opts.list_labs:
         print('\n'.join([mod.stem
-                         for mod in sorted(files('zegame.states.labs').iterdir())
+                         for mod in sorted(files('tnabxpr.states.labs').iterdir())
                          if mod.stem not in {'__init__', '__pycache__'}]))
         return
 
@@ -91,7 +91,7 @@ def main():
 
     # Setup states and kick off ----------------------------------------
     if opts.lab:
-        lab = import_module(f'zegame.states.labs.{opts.lab}')
+        lab = import_module(f'tnabxpr.states.labs.{opts.lab}')
 
         sm = StateMachine()
         sm.add(lab.State(app), None)

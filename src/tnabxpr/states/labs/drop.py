@@ -10,11 +10,11 @@ from ddframework.gridlayout import GridLayout, debug_grid
 from ddframework.statemachine import StateMachine
 from pgcooldown import Cooldown, CronD
 
-import zegame.compsys as zcs
-import zegame.config as C
-import zegame.globals as G
+import tnabxpr.compsys as zcs
+import tnabxpr.config as C
+import tnabxpr.globals as G
 
-from zegame.launchers import mk_mob_drop
+from tnabxpr.launchers import mk_mob_drop
 
 
 sm = StateMachine()

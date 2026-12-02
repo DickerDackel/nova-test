@@ -6,7 +6,7 @@ import pygame._sdl2.video as sdl2
 import tinyecs as ecs
 import tinyecs.compsys as cs
 
-import zegame.config as C
+import tnabxpr.config as C
 
 
 def add_followup(eid, followup):
