@@ -14,7 +14,7 @@ import tnabxpr.config as C
 import tnabxpr.compsys as zcs
 
 from tnabxpr.highscoretable import highscoretable
-from tnabxpr.launchers import mk_text_blinker, mk_text_label
+from tnabxpr.launchers import mk_text_label
 from tnabxpr.states.basestate import _BaseState
 
 class Highscores(_BaseState):
@@ -24,21 +24,21 @@ class Highscores(_BaseState):
     def reset(self, *args, **kwargs):
         super().reset()
 
-        pos = self.grid(1, 2).center
+        pos = self.layout(1, 2).center
         mk_text_label('Highscores', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
         l = len(highscoretable)
         for i, (score, initials) in enumerate(nlargest(l, highscoretable)):
             if i < l // 2:
-                pos = self.grid(1, 3 + i).bottomleft
+                pos = self.layout(1, 3 + i).bottomleft
                 mk_text_label(f'{initials}...{score:>08}', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
             else:
-                pos = self.grid(1, 3 + i - (l // 2)).bottomright
+                pos = self.layout(1, 3 + i - (l // 2)).bottomright
                 mk_text_label(f'{initials} - {score:>08}', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
     def update(self, dt):
         super().update(dt)
 
     def draw(self):
-        # debug_grid(self.app.renderer, self.grid)
+        # debug_grid(self.app.renderer, self.layout)
         super().draw()

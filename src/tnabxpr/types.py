@@ -7,6 +7,15 @@ import glm
 Vector: TypeAlias = (pygame.Vector2 | glm.vec2 | Sequence[float])
 
 
+class ECSDomains(StrEnum):
+    GLOBAL = auto()
+    TIME_BASED = auto()
+    DYNAMICS_MUTATORS = auto()
+    AIMING = auto()
+    TRACKING = auto()
+    MOMENTUM_MUTATORS = auto()
+    LIFECYCLE = auto()
+
 class Entity(StrEnum):
     PLAYER = auto()
     CARDSTACK = auto()

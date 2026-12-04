@@ -17,7 +17,7 @@ import tnabxpr.config as C
 import tnabxpr.compsys as zcs
 import tnabxpr.globals as G
 
-from tnabxpr.launchers import mk_ball, mk_blast, mk_explosion, mk_text_blinker, mk_text_label
+from tnabxpr.launchers import mk_ball, mk_blast, mk_explosion, mk_text_label
 from tnabxpr.states.basestate import _BaseState
 from tnabxpr.types import Entity, NovaCollisionGroup, SpriteLayer
 from tnabxpr.utils import add_followup, nova_update_collision_filter
@@ -70,12 +70,12 @@ class Title(_BaseState):
 
     def reset(self, *args, **kwargs):
         super().reset()
-        setup_nova(G.space, self.grid)
+        setup_nova(G.space, self.layout)
 
-        pos = self.grid(1, 2).center
+        pos = self.layout(1, 2).center
         mk_text_label('TNABXPR', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
-        pos = self.grid(1, 4).center
+        pos = self.layout(1, 4).center
         mk_text_label('(Totally Not a Ball X Pit Ripoff)', pos, C.FONTS.large,
                       C.COLORS.default, self.app.renderer)
 
@@ -97,7 +97,7 @@ class Title(_BaseState):
             followup = ecs.comp_of_eid(eid, cs.Comp.FOLLOWUP)
             ecs.update_component(eid, cs.Comp.FOLLOWUP, [followup, explode])
 
-        pos = self.grid.canvas.center
+        pos = self.layout.canvas.center
         prsa = cs.PRSA(pos=pos)
 
         ring = pe.Ring(32, 64)
@@ -128,4 +128,4 @@ class Title(_BaseState):
     def draw(self):
         super().draw()
 
-        # debug_grid(self.app.renderer, self.grid)
+        # debug_grid(self.app.renderer, self.layout)

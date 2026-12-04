@@ -17,7 +17,7 @@ import tnabxpr.config as C
 import tnabxpr.globals as G
 import tnabxpr.compsys as zcs
 
-from tnabxpr.launchers import mk_base_sprite, mk_text_blinker, mk_text_label
+from tnabxpr.launchers import mk_base_sprite, mk_text_label
 from tnabxpr.states.basestate import _BaseState
 from tnabxpr.utils import sprite_from_text
 
@@ -40,10 +40,10 @@ class Splash(_BaseState):
     def reset(self, *args, **kwargs):
         super().reset()
 
-        pos = self.grid(1, 2).center
+        pos = self.layout(1, 2).center
         mk_text_label('Dackelsoft', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
 
-        r = self.grid(0, 4)
+        r = self.layout(0, 4)
         job = partial(mk_slider,
                       'dickerdackel', '0',
                       (r.left -.100, r.centery),
@@ -55,7 +55,7 @@ class Splash(_BaseState):
         self.crond.add(Cooldown(0.5), job)
         self.crond.add(Cooldown(0.5), screech)
 
-        r = self.grid(2, 4)
+        r = self.layout(2, 4)
         job = partial(mk_slider,
                       'pygame-ce-logo', '0',
                       (r.right +.100, r.centery),
@@ -67,21 +67,21 @@ class Splash(_BaseState):
 
         def callback():
             play_sound(CACHE['audio']['honk'])
-            pos = self.grid(1, 6).midbottom
+            pos = self.layout(1, 6).midbottom
             eid = mk_text_label('tinyecs', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
         self.crond.add(Cooldown(1.5), callback)
 
         def callback():
             play_sound(CACHE['audio']['honk'])
-            pos = self.grid(0, 7).bottomright
+            pos = self.layout(0, 7).bottomright
             eid = mk_text_label('patternengine', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
         self.crond.add(Cooldown(2.25), callback)
 
         def callback():
             play_sound(CACHE['audio']['honk'])
-            pos = self.grid(2, 7).bottomleft
+            pos = self.layout(2, 7).bottomleft
             eid = mk_text_label('nova physics', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
 
         self.crond.add(Cooldown(2.6), callback)
@@ -94,5 +94,5 @@ class Splash(_BaseState):
         ecs.run_system(cs.sys_lerp_position, cs.Comp.LERP_POSITION, cs.Comp.PRSA)
 
     def draw(self):
-        # debug_grid(self.app.renderer, self.grid)
+        # debug_grid(self.app.renderer, self.layout)
         super().draw()

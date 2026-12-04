@@ -119,16 +119,27 @@ def mk_text_label(txt, pos, font, color, renderer, eid=None):
     return eid
 
 
-def mk_text_blinker(txt, pos, font, color, renderer, eid=None):
-    prsa = cs.PRSA(pos=pos)
-    sprite = sprite_from_text(txt, font, color, renderer)
+def mk_blinking_text(interval, crond, *args, **kwargs):
+    """Convert a text label sprite into a blinking text.
 
-    blink = LerpThing(0, 1, 1, repeat=LTRepeat.LOOP)
-    blinktext = zcs.BlinkText(sprite, blink)
+    This first creates a sprite component containing the rendered text.  Then
+    it moves this sprite over into a blink component and remove the sprite
+    component.
 
-    eid = ecs.create_entity(eid)
-    ecs.add_component(eid, cs.Comp.PRSA, prsa)
-    ecs.add_component(eid, cs.Comp.BLINK_TEXT, blinktext)
+    Finally it establishes 2 cronjobs, one who re-adds the saved sprite as a
+    sprite component, and another one that removes it again, 0.5s apart.
+    """
+
+    eid = mk_text_label(*args, **kwargs)
+
+    label = ecs.comp_of_eid(eid, cs.Comp.SPRITE)
+    ecs.remove_component(eid, cs.Comp.SPRITE)
+
+    on = Cooldown(1, cold=True)
+    off = Cooldown(1)
+    off.normalized = 0.5
+    crond.add(on, lambda: ecs.update_component(eid, cs.Comp.SPRITE, label), True)
+    crond.add(off, lambda: ecs.remove_component(eid, cs.Comp.SPRITE), True)
 
     return eid
 

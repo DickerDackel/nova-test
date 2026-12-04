@@ -16,7 +16,7 @@ import tnabxpr.compsys as zcs
 
 from tnabxpr.states.basestate import _BaseState
 
-from tnabxpr.launchers import mk_text_blinker, mk_text_label, mk_base_sprite
+from tnabxpr.launchers import mk_blinking_text, mk_base_sprite
 
 
 def _get_random_sprite(sprite_list):
@@ -27,35 +27,27 @@ def _get_random_sprite(sprite_list):
 
 
 class SelfCheck(_BaseState):
-    def __init__(self, app):
-        super().__init__(app, press_enter=False)
+    def __init__(self, app, press_enter=True):
+        super().__init__(app, press_enter=True)
 
     def reset(self, *args, **kwargs):
         super().reset()
 
-        pos = self.grid(1, 2).center
-        mk_text_blinker('SELFCHECK', pos, C.FONTS.huge, C.COLORS.default, self.app.renderer)
+        pos = self.layout(1, 2).center
+        mk_blinking_text(0.5, self.crond, 'SELFCHECK', pos, C.FONTS.large, C.COLORS.default, self.app.renderer)
+
+        pos = self.layout.canvas.center
+        prsa = cs.PRSA(pos=pos)
 
         sheet = 'tileset_legacy'
-        self.sprites = [(sheet, sprite) for sprite in CACHE['atlas'][sheet]]
-
-        prsa = cs.dynamics.PRSA(self.grid.canvas.center)
-        sprite = _get_random_sprite(self.sprites)
-        cd = Cooldown(0.1)
+        self.sprites = list(CACHE['atlas'][sheet])
 
         eid = ecs.create_entity()
         ecs.add_component(eid, cs.Comp.PRSA, prsa)
-        ecs.add_component(eid, cs.Comp.SPRITE, sprite)
-        ecs.add_component(eid, 'cd_sprite', cd)
 
+        def cronjob():
+            name = choice(self.sprites)
+            sprite = cs.TSprite(CACHE['texture'][sheet], CACHE['atlas'][sheet][name], scale=6)
+            ecs.add_component(eid, cs.Comp.SPRITE, sprite)
 
-    def sys_update_sprite(self, eid, sprite, cd_sprite):
-        if not cd_sprite.cold(): return
-
-        cd_sprite.reset()
-        ecs.update_component(eid, cs.Comp.SPRITE, _get_random_sprite(self.sprites))
-
-    def update(self, dt):
-        super().update(dt)
-
-        ecs.run_system(self.sys_update_sprite, cs.Comp.SPRITE, 'cd_sprite')
+        self.crond.add(0.1, cronjob, True)

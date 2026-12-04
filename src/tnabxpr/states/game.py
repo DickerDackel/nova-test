@@ -114,8 +114,10 @@ class Game(GameState):
     def reset(self, *args, **kwargs):
         ecs.reset()
         self.crond.heap = []
-        setup_nova(G.space, self.grid_playfield)
-        G.space.set_contact_callback(self.collision, nova.ContactEventType.ADDED)
+        setup_nova(G.space, self.grid_playfield, self.collision)
+
+        G.space.set_contact_callback(collision, nova.ContactEventType.ADDED)
+        G.space.set_contact_callback(passthrough, nova.ContactEventType.ADDED)
 
         self.walker = sm.walker()
         self.state = next(self.walker)
@@ -323,6 +325,8 @@ class Game(GameState):
             # print(f'COLLISION player enemy  {player=}  {enemy=}')
             ...  # FIXME
 
+            return True
+
         def collide_player_enemy_bullets(body_a, body_b):
             player, bullet = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
             # print(f'COLLISION player enemy-bullet  {player=}  {bullet=}')
@@ -332,12 +336,16 @@ class Game(GameState):
             health = max(0, ecs.comp_of_eid(player, cs.Comp.HEALTH) - damage)
             ecs.update_component(player, cs.Comp.HEALTH, health)
 
+            return True
+
         def collide_player_upgrade(body_a, body_b):
             player, upgrade = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
             # print(f'COLLISION player upgrade  {player=}  {upgrade=}')
             play_sound(CACHE['audio']['pickup-upgrade'])
 
             ...  # FIXME
+
+            return True
 
         def collide_ball_enemy(body_a, body_b):
             ball, enemy = primary_left_or_right(body_a, body_b, NovaCollisionGroup.PLAYER)
@@ -358,6 +366,8 @@ class Game(GameState):
                 if random() < C.MOB_LOOT_DROP_CHANCE:
                     mk_loot_drop(prsa.pos, Entity.CARDSTACK, randint(7, 12))
 
+            return False
+
         def collide_ball_obstacle(body_a, body_b):
             play_sound(CACHE['audio']['ball-wall'])
             # print('COLLISION ball obstacle')
@@ -365,6 +375,8 @@ class Game(GameState):
             cat_a = body_a.collision_filter.category
             ball = ecs.eid_of_comp(body_a if cat_a == NovaCollisionGroup.BALLS else body_b)[0]
             ecs.add_component(ball, cs.Comp.CATCHABLE, True)
+
+            return True
 
         def collide_cardstack_loot(body_a, body_b):
             cards, loot = primary_left_or_right(body_a, body_b, NovaCollisionGroup.CARDSTACK)
@@ -376,6 +388,8 @@ class Game(GameState):
             self.score += points
 
             ecs.add_component(loot, cs.Comp.IS_KILLED, True)
+
+            return True
 
         body_a = event.body_a
         body_b = event.body_b
@@ -390,4 +404,4 @@ class Game(GameState):
             NovaCollisionGroup.BALLS     | NovaCollisionGroup.OBSTACLES:     collide_ball_obstacle,
             NovaCollisionGroup.CARDSTACK | NovaCollisionGroup.LOOT:          collide_cardstack_loot,
         }
-        COLLISON_MAP[cat_a | cat_b](body_a, body_b)
+        return COLLISON_MAP[cat_a | cat_b](body_a, body_b)
